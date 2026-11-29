@@ -985,7 +985,7 @@
   var KWD = ['일', '월', '화', '수', '목', '금', '토'];
   function k12(hhmm) { var a = hhmm.split(':'), h = +a[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + (+a[1] ? ':' + a[1] : '시'); }
   function viewWeek() {
-    var P = D.plans || { items: [] }, items = P.items || [], tk = todayKey(), together = P.together || [], bucket = P.bucket || [];
+    var P = D.plans || { items: [] }, items = P.items || [], tk = todayKey(), together = P.together || [], bucket = P.bucket || [], watch = P.watch || [];
     function byDate(k) { return items.filter(function (it) { return it.date === k; }).sort(function (x, y) { return (x.time || '') < (y.time || '') ? -1 : 1; }); }
     function isTg(k) { return together.some(function (t) { return k >= t.from && k <= t.to; }); }
     function md(k) { var d = pd(k); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + KWD[d.getDay()] + ')'; }
@@ -1003,9 +1003,15 @@
     var head = '<section style="display:grid;gap:14px"><span class="kicker">용규 & 현진</span><h1>우리의 데이트 계획</h1>' +
       (upcoming ? '<p class="lede">다음 만남: <b>' + esc(upcoming.short || upcoming.title) + '</b> · ' + md(upcoming.date) + ' · ' + (dd === 0 ? '오늘!' : 'D-' + dd) + '</p>' : '') + tgLine +
       '<div class="yk-tabs" role="tablist"><button class="btn' + (WK.tab === 'cal' ? ' on' : '') + '" data-yt="cal" role="tab" aria-selected="' + (WK.tab === 'cal') + '">📅 달력</button>' +
-      '<button class="btn' + (WK.tab === 'bucket' ? ' on' : '') + '" data-yt="bucket" role="tab" aria-selected="' + (WK.tab === 'bucket') + '">💛 버킷리스트 <span class="muted">' + bucket.filter(function (b) { return b.done; }).length + '/' + bucket.length + '</span></button></div></section>';
+      '<button class="btn' + (WK.tab === 'bucket' ? ' on' : '') + '" data-yt="bucket" role="tab" aria-selected="' + (WK.tab === 'bucket') + '">💛 버킷리스트 <span class="muted">' + bucket.filter(function (b) { return b.done; }).length + '/' + bucket.length + '</span></button>' +
+      '<button class="btn' + (WK.tab === 'watch' ? ' on' : '') + '" data-yt="watch" role="tab" aria-selected="' + (WK.tab === 'watch') + '">🎬 같이 볼 것 <span class="muted">' + watch.filter(function (b) { return b.done; }).length + '/' + watch.length + '</span></button></div></section>';
     var body;
-    if (WK.tab === 'bucket') {
+    if (WK.tab === 'watch') {
+      var wOpen = watch.filter(function (b) { return !b.done; }), wDid = watch.filter(function (b) { return b.done; });
+      body = '<section><div class="sec-head"><h2>용규랑 같이 볼 것</h2><span class="muted">' + wDid.length + ' / ' + watch.length + ' 봤어요</span></div>' +
+        (watch.length ? '<ul class="bk-list">' + wOpen.concat(wDid).map(function (b) { return '<li class="bk-item' + (b.done ? ' done' : '') + '"><span class="ck" aria-hidden="true">' + (b.done ? '✓' : '') + '</span><span><strong>' + esc(b.title) + '</strong>' + (b.en ? ' <span class="muted">' + esc(b.en) + '</span>' : '') + (b.done && b.done !== true ? ' <span class="muted">· ' + esc(b.done) + '</span>' : '') + ((b.kind || b.where) ? '<br><span class="muted">' + esc([b.kind, b.where].filter(Boolean).join(' · ')) + '</span>' : '') + (b.note ? '<br><span class="muted">' + esc(b.note) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>'
+          : '<div class="empty-state">같이 보고 싶은 걸 모아 봐요 🎬</div>') + '</section>';
+    } else if (WK.tab === 'bucket') {
       var open = bucket.filter(function (b) { return !b.done; }), did = bucket.filter(function (b) { return b.done; });
       body = '<section><div class="sec-head"><h2>용규랑 하고 싶은 것</h2><span class="muted">' + did.length + ' / ' + bucket.length + ' 이룸</span></div>' +
         (bucket.length ? '<ul class="bk-list">' + open.concat(did).map(function (b) { return '<li class="bk-item' + (b.done ? ' done' : '') + '"><span class="ck" aria-hidden="true">' + (b.done ? '✓' : '') + '</span><span><strong>' + esc(b.title) + '</strong>' + (b.done && b.done !== true ? ' <span class="muted">· ' + esc(b.done) + '</span>' : '') + (b.note ? '<br><span class="muted">' + esc(b.note) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>'

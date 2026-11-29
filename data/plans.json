@@ -186,5 +186,21 @@
       "label": "함께하는 날"
     }
   ],
-  "bucket": []
+  "bucket": [],
+  "watch": [
+    {
+      "title": "고양이는 건드리지 마라",
+      "en": "Don't F**k with Cats",
+      "kind": "다큐 시리즈",
+      "where": "넷플릭스",
+      "done": false
+    },
+    {
+      "title": "나의 문어 선생님",
+      "en": "My Octopus Teacher",
+      "kind": "다큐 영화",
+      "where": "넷플릭스",
+      "done": false
+    }
+  ]
 }
