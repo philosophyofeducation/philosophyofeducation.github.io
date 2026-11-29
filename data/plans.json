@@ -201,6 +201,13 @@
       "kind": "다큐 영화",
       "where": "넷플릭스",
       "done": false
+    },
+    {
+      "title": "익스플레인: 뇌를 해설하다",
+      "en": "The Mind, Explained",
+      "kind": "다큐 시리즈",
+      "where": "넷플릭스",
+      "done": false
     }
   ]
 }
