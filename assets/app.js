@@ -985,7 +985,7 @@
   var KWD = ['일', '월', '화', '수', '목', '금', '토'];
   function k12(hhmm) { var a = hhmm.split(':'), h = +a[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + (+a[1] ? ':' + a[1] : '시'); }
   function viewWeek() {
-    var P = D.plans || { items: [] }, items = P.items || [], tk = todayKey(), together = P.together || [], bucket = P.bucket || [], watch = P.watch || [];
+    var P = D.plans || { items: [] }, items = P.items || [], tk = todayKey(), together = P.together || [], bucket = P.bucket || [], watch = P.watch || [], routine = P.routine || [];
     function byDate(k) { return items.filter(function (it) { return it.date === k; }).sort(function (x, y) { return (x.time || '') < (y.time || '') ? -1 : 1; }); }
     function isTg(k) { return together.some(function (t) { return k >= t.from && k <= t.to; }); }
     function md(k) { var d = pd(k); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + KWD[d.getDay()] + ')'; }
@@ -1004,9 +1004,17 @@
       (upcoming ? '<p class="lede">다음 만남: <b>' + esc(upcoming.short || upcoming.title) + '</b> · ' + md(upcoming.date) + ' · ' + (dd === 0 ? '오늘!' : 'D-' + dd) + '</p>' : '') + tgLine +
       '<div class="yk-tabs" role="tablist"><button class="btn' + (WK.tab === 'cal' ? ' on' : '') + '" data-yt="cal" role="tab" aria-selected="' + (WK.tab === 'cal') + '">📅 달력</button>' +
       '<button class="btn' + (WK.tab === 'bucket' ? ' on' : '') + '" data-yt="bucket" role="tab" aria-selected="' + (WK.tab === 'bucket') + '">💛 버킷리스트 <span class="muted">' + bucket.filter(function (b) { return b.done; }).length + '/' + bucket.length + '</span></button>' +
-      '<button class="btn' + (WK.tab === 'watch' ? ' on' : '') + '" data-yt="watch" role="tab" aria-selected="' + (WK.tab === 'watch') + '">🎬 같이 볼 것 <span class="muted">' + watch.filter(function (b) { return b.done; }).length + '/' + watch.length + '</span></button></div></section>';
+      '<button class="btn' + (WK.tab === 'watch' ? ' on' : '') + '" data-yt="watch" role="tab" aria-selected="' + (WK.tab === 'watch') + '">🎬 같이 볼 것 <span class="muted">' + watch.filter(function (b) { return b.done; }).length + '/' + watch.length + '</span></button>' +
+      '<button class="btn' + (WK.tab === 'routine' ? ' on' : '') + '" data-yt="routine" role="tab" aria-selected="' + (WK.tab === 'routine') + '">🌏 장거리 루틴</button></div></section>';
     var body;
-    if (WK.tab === 'watch') {
+    if (WK.tab === 'routine') {
+      body = '<section><div class="sec-head"><h2>떨어져 있을 때 우리 루틴</h2><span class="muted">' + routine.length + '개</span></div>' +
+        (routine.length ? '<ul class="rt-list">' + routine.map(function (r) {
+          return '<li class="rt-item"><div class="rt-when"><b>' + esc(r.when || '') + '</b>' + (r.time ? '<span>' + esc(r.time) + '</span>' : '') + '</div><div><strong>' + esc(r.title) + '</strong>' +
+            (r.items && r.items.length ? '<ul class="rt-sub">' + r.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+            (r.note ? '<p class="muted">' + esc(r.note) + '</p>' : '') + '</div></li>';
+        }).join('') + '</ul>' : '<div class="empty-state">떨어져 있어도 함께하는 시간을 정해 봐요 🌏</div>') + '</section>';
+    } else if (WK.tab === 'watch') {
       var wOpen = watch.filter(function (b) { return !b.done; }), wDid = watch.filter(function (b) { return b.done; });
       body = '<section><div class="sec-head"><h2>용규랑 같이 볼 것</h2><span class="muted">' + wDid.length + ' / ' + watch.length + ' 봤어요</span></div>' +
         (watch.length ? '<ul class="bk-list">' + wOpen.concat(wDid).map(function (b) { return '<li class="bk-item' + (b.done ? ' done' : '') + '"><span class="ck" aria-hidden="true">' + (b.done ? '✓' : '') + '</span><span><strong>' + esc(b.title) + '</strong>' + (b.en ? ' <span class="muted">' + esc(b.en) + '</span>' : '') + (b.done && b.done !== true ? ' <span class="muted">· ' + esc(b.done) + '</span>' : '') + ((b.kind || b.where) ? '<br><span class="muted">' + esc([b.kind, b.where].filter(Boolean).join(' · ')) + '</span>' : '') + (b.note ? '<br><span class="muted">' + esc(b.note) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>'
