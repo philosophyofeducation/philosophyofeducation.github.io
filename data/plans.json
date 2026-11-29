@@ -208,6 +208,20 @@
       "kind": "다큐 시리즈",
       "where": "넷플릭스",
       "done": false
+    },
+    {
+      "title": "고양이의 속마음",
+      "en": "Inside the Mind of a Cat",
+      "kind": "다큐 영화",
+      "where": "넷플릭스",
+      "done": false
+    },
+    {
+      "title": "와일드 와일드 컨트리",
+      "en": "Wild Wild Country",
+      "kind": "다큐 시리즈",
+      "where": "넷플릭스",
+      "done": false
     }
   ]
 }
