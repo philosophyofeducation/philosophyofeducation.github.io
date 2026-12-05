@@ -186,7 +186,18 @@
       "label": "함께하는 날"
     }
   ],
-  "bucket": [],
+  "bucket": [
+    {
+      "title": "조명 만들기",
+      "note": "",
+      "done": false
+    },
+    {
+      "title": "낙엽 책갈피 만들기",
+      "note": "",
+      "done": false
+    }
+  ],
   "watch": [
     {
       "title": "고양이는 건드리지 마라",
