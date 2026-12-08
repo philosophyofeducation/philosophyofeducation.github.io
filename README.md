@@ -58,3 +58,6 @@ The Library page reads `data/zotero.json`, built from the **Library** tab of the
 The Words page reads `data/words.json`, built from the Vocabulary Bank sheet with `scripts/sheet_to_words.py`. To read the sheet live instead, publish the Words tab to the web as CSV and paste that link into `WORDS_CSV` at the top of the words section in `assets/app.js`. Flashcard and quiz marks ("I knew it", "Not yet", missed words) are kept in the browser, not in the sheet.
 
 The Words page opens on **Word list**: every word grouped by category and subcategory, with toggle buttons (Korean, English, usage, examples, memory tip, roots, where I met it) to choose what shows. Tapping a word shows everything for that word. A word becomes "got it" after 2 quiz answers right in a row (`MASTERY` in `assets/app.js` and in the Apps Script web app).
+
+## Home: goals and bucket list
+Clicking 현진 opens the home page, built from `data/goals.json`: a vision line, life areas (the map), goals with steps (grouped into this year and during the PhD), and a bucket list. Items with `ex: true` are examples. Ticks made on the site are kept in the browser (`goalchecks`); to make one permanent, add `done: "YYYY-MM-DD"` to the item here.

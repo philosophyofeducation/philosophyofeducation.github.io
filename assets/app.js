@@ -222,27 +222,66 @@
 
 
   var homeState = { month: null, sel: null };
+  // ---------- home: goals & bucket list ----------
+  var GH = { area: '', show: 'open' };
+  function gChecks() { return lsGet('goalchecks', {}); }
+  function gDone(o) { var c = gChecks(); if (Object.prototype.hasOwnProperty.call(c, o.id)) return c[o.id]; return o.done || null; }
+  function gToggle(id, base) { var c = gChecks(), cur = Object.prototype.hasOwnProperty.call(c, id) ? c[id] : (base || null); c[id] = cur ? null : todayKey(); lsSet('goalchecks', c); }
+  function gPct(g) {
+    if (g.auto === 'study10k') return Math.min(100, lifetime() / 60 / 10000 * 100);
+    if (gDone(g)) return 100;
+    if (g.steps && g.steps.length) return g.steps.filter(gDone).length / g.steps.length * 100;
+    return g.progress == null ? 0 : +g.progress;
+  }
   function viewHome() {
-    var tk = todayKey();
-    var words = D.words || [], got = words.filter(function (w) { return w.status === 'got it'; }).length;
-    var wAdded = words.filter(function (w) { return w.date && w.date >= key(addDays(pd(tk), -6)); }).length;
-    var zi = zItems(), recent = zi.filter(function (x) { return x.last; }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }).slice(0, 5);
-    var reading = zi.filter(function (x) { return x.status === 'reading'; }).length;
-    var goals = ((D.goals && D.goals.goals) || []).filter(function (g) { return g.status !== 'done'; });
-    function gp(g) { if (g.auto === 'study10k') return Math.min(100, lifetime() / 60 / 10000 * 100); return g.progress == null ? null : +g.progress; }
-    function stat(label, value, sub, href, hl) { return '<a class="stat' + (hl ? ' hl' : '') + '" href="' + href + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></a>'; }
-    var html = '<div class="view">' +
-      '<section class="home-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>I study how <em>words wound</em>, and what education can do about it.</h1></section>' +
-      '<section><div class="sec-head"><h2>Recently read</h2><a class="more" href="#library">Library →</a></div>' +
-      (recent.length ? '<div class="post-list">' + recent.map(function (x) { return '<a class="post-item" href="#library"><span class="muted">' + esc(fmtDate(x.last)) + '</span><div><h3>' + esc(x.title) + '</h3><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + '</span></div></a>'; }).join('') + '</div>' : '<div class="empty-state">Nothing synced from Zotero yet.</div>') + '</section>' +
-      '<section><div class="sec-head"><h2>Goals</h2><a class="more" href="#goals">All goals →</a></div>' +
-      (goals.length ? '<ul class="gl-list">' + goals.slice(0, 4).map(function (g) { var p = gp(g); return '<li class="gl-item"><div class="gl-top"><span class="kicker">' + esc(g.area || 'Goal') + (g.by ? ' · by ' + esc(g.by) : '') + '</span></div><h3>' + esc(g.title) + '</h3>' + (p != null ? '<div class="gl-bar"><span style="width:' + p.toFixed(1) + '%"></span></div><span class="gl-pct">' + p.toFixed(p < 10 ? 2 : 0) + '%</span>' : '') + '</li>'; }).join('') + '</ul>' : '<div class="empty-state">No goals yet.</div>') + '</section>' +
-      '<section><div class="sec-head"><h2>At a glance</h2></div><div class="stats">' +
-      stat('Reading now', reading, zi.length + ' in my library', '#library') +
-      stat('★ Words I\'ve got', got + ' / ' + words.length, wAdded + ' added this week', '#words', true) +
-      stat('Habits & study time', '→', 'wake-up, sleep, exercise, YPT hours', '#habits') +
-      '</div></section></div>';
+    var G = D.goals || {}, areas = G.areas || [], goals = G.goals || [], bucket = G.bucket || [];
+    var A = {}; areas.forEach(function (a) { A[a.id] = a; });
+    function inArea(x) { return !GH.area || x.area === GH.area; }
+    function areaStats(id) {
+      var gs = goals.filter(function (g) { return g.area === id; }), bs = bucket.filter(function (b) { return b.area === id; });
+      var parts = gs.map(gPct).concat(bs.map(function (b) { return gDone(b) ? 100 : 0; }));
+      return { g: gs.length, b: bs.length, pct: parts.length ? parts.reduce(function (x, y) { return x + y; }, 0) / parts.length : 0, done: gs.filter(function (g) { return gPct(g) >= 100; }).length + bs.filter(gDone).length };
+    }
+    function ring(p) { var r = 22, c = 2 * Math.PI * r; return '<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="' + r + '" class="rb"/><circle cx="26" cy="26" r="' + r + '" class="rf" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 26 26)"/></svg>'; }
+    function exTag(x) { return x.ex ? '<span class="pill soft ex" title="An example to keep, change or delete">예시</span>' : ''; }
+    var allParts = goals.map(gPct).concat(bucket.map(function (b) { return gDone(b) ? 100 : 0; }));
+    var overall = allParts.length ? allParts.reduce(function (x, y) { return x + y; }, 0) / allParts.length : 0;
+    var bDone = bucket.filter(gDone).length, gDoneN = goals.filter(function (g) { return gPct(g) >= 100; }).length;
+    var steps = []; goals.forEach(function (g) { (g.steps || []).forEach(function (s) { steps.push(s); }); });
+    // map
+    var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>' + esc(G.vision || 'Where I\'m headed.') + '</h1>' +
+      '<div class="gh-sum"><span>🎯 ' + gDoneN + ' / ' + goals.length + ' goals</span><span>✅ ' + steps.filter(gDone).length + ' / ' + steps.length + ' steps</span><span>🪣 ' + bDone + ' / ' + bucket.length + ' bucket list</span><span>📚 ' + (lifetime() / 60).toFixed(0) + ' / 10,000 hours</span></div></section>';
+    html += '<section><div class="sec-head"><h2>My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
+      '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🌱</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
+      '<div class="gm-areas">' + areas.map(function (a) { var s = areaStats(a.id); return '<button type="button" class="gm-area' + (GH.area === a.id ? ' on' : '') + '" data-ga="' + esc(a.id) + '">' + ring(s.pct) + '<span class="gm-e" aria-hidden="true">' + a.emoji + '</span><span class="gm-n">' + esc(a.name) + '</span><span class="gm-w">' + esc(a.why || '') + '</span><span class="gm-p">' + s.g + ' goals · ' + s.b + ' wishes · ' + s.pct.toFixed(0) + '%</span></button>'; }).join('') + '</div></div></section>';
+    // goals by horizon
+    var gl = goals.filter(inArea);
+    var hz = [['now', '🔥 This year', function (g) { return /2026|2027|every/.test(String(g.by || '')); }], ['phd', '🎓 During the PhD', function (g) { return !/2026|2027|every/.test(String(g.by || '')); }]];
+    html += '<section><div class="sec-head"><h2>🎯 Goals' + (GH.area ? ' · ' + esc(A[GH.area].emoji + ' ' + A[GH.area].name) : '') + '</h2><span class="muted">tap a step when it\'s done</span></div><div class="gcols">' + hz.map(function (h) {
+      var list = gl.filter(h[2]);
+      return '<div class="gcol"><h3>' + h[1] + '</h3>' + (list.length ? list.map(function (g) {
+        var p = gPct(g), a = A[g.area] || {}, d = p >= 100;
+        return '<article class="gcard' + (d ? ' done' : '') + '"><div class="gc-top"><span class="gc-a">' + (a.emoji || '') + ' ' + esc(a.name || '') + (g.by ? ' · ' + esc(g.by) : '') + '</span>' + exTag(g) + '</div>' +
+          '<div class="gc-title">' + (g.steps || g.auto ? '' : '<button type="button" class="gck' + (gDone(g) ? ' on' : '') + '" data-gt="' + esc(g.id) + '" aria-label="Mark done">' + (gDone(g) ? '✓' : '') + '</button>') + '<h4>' + esc(g.title) + '</h4></div>' +
+          '<div class="gl-bar"><span style="width:' + p.toFixed(1) + '%"></span></div><span class="gl-pct">' + (g.auto ? p.toFixed(2) : p.toFixed(0)) + '%' + (d ? ' 🎉' : '') + '</span>' +
+          (g.steps ? '<ul class="gsteps">' + g.steps.map(function (s) { var sd = gDone(s); return '<li><button type="button" class="gstep' + (sd ? ' on' : '') + '" data-gt="' + esc(s.id) + '"><span class="gck' + (sd ? ' on' : '') + '" aria-hidden="true">' + (sd ? '✓' : '') + '</span><span>' + esc(s.t) + '</span>' + (sd ? '<span class="muted gdate">' + esc(zDate(sd)) + '</span>' : '') + '</button></li>'; }).join('') + '</ul>' : '') + '</article>';
+      }).join('') : '<div class="empty-state">Nothing here yet.</div>') + '</div>';
+    }).join('') + '</div></section>';
+    // bucket
+    var bl = bucket.filter(inArea), bOpen = bl.filter(function (b) { return !gDone(b); }), bDid = bl.filter(gDone);
+    var shown = GH.show === 'done' ? bDid : GH.show === 'all' ? bOpen.concat(bDid) : bOpen;
+    html += '<section><div class="sec-head"><h2>🪣 Bucket list</h2><div class="filters" role="group" aria-label="Show">' + [['open', 'To do · ' + bOpen.length], ['done', 'Done · ' + bDid.length], ['all', 'All']].map(function (f) { return '<button type="button" data-gs="' + f[0] + '" aria-pressed="' + (GH.show === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="gl-bar wide"><span style="width:' + (bl.length ? bDid.length / bl.length * 100 : 0).toFixed(1) + '%"></span></div>' +
+      (shown.length ? '<div class="bgrid">' + shown.map(function (b) { var a = A[b.area] || {}, d = gDone(b); return '<button type="button" class="bcard' + (d ? ' done' : '') + '" data-gt="' + esc(b.id) + '"><span class="bc-e" aria-hidden="true">' + (d ? '✅' : (a.emoji || '⭐')) + '</span><span class="bc-t">' + esc(b.title) + '</span><span class="bc-m">' + (b.with ? '💞 with ' + esc(b.with) : esc(a.name || '')) + (d ? ' · ' + esc(zDate(d)) : '') + '</span>' + exTag(b) + '</button>'; }).join('') + '</div>' : '<div class="empty-state">' + (GH.show === 'done' ? 'Nothing checked off yet. Soon. ✨' : 'All done here. 🎉') + '</div>') + '</section>';
+    html += '<p class="muted gh-note">Ticks are kept on this device. Tell Claude to add, change or remove goals and wishes, and to make ticks permanent. Items marked 예시 are examples.</p></div>';
     app.innerHTML = html;
+    app.querySelectorAll('[data-ga]').forEach(function (b) { b.addEventListener('click', function () { var a = b.getAttribute('data-ga'); GH.area = GH.area === a ? '' : a; var y = window.scrollY; viewHome(); window.scrollTo(0, y); }); });
+    app.querySelectorAll('[data-gs]').forEach(function (b) { b.addEventListener('click', function () { GH.show = b.getAttribute('data-gs'); var y = window.scrollY; viewHome(); window.scrollTo(0, y); }); });
+    app.querySelectorAll('[data-gt]').forEach(function (b) { b.addEventListener('click', function () {
+      var id = b.getAttribute('data-gt'), base = null;
+      goals.concat(bucket).forEach(function (x) { if (x.id === id) base = x.done; (x.steps || []).forEach(function (s) { if (s.id === id) base = s.done; }); });
+      gToggle(id, base); var y = window.scrollY; viewHome(); window.scrollTo(0, y);
+    }); });
   }
   function wordsToday(tk) { return (D.words || []).some(function (w) { return w.last === tk; }); }
   function todayHTML(tk) {
@@ -1154,7 +1193,7 @@
     if (h === 'owner') { try { localStorage.setItem('owner', '1'); } catch (e) {} location.replace('#home'); return; }
     if (h.indexOf('key-') === 0) { try { localStorage.setItem('vocabkey', h.slice(4)); localStorage.setItem('owner', '1'); } catch (e) {} location.replace('#words'); return; }
     if (h === 'guest') { try { localStorage.removeItem('owner'); } catch (e) {} location.replace('#home'); return; }
-    if (h === 'week') { location.replace('#yongkyu'); return; }
+    if (h === 'week' || h === 'yongkyu' || h === 'goals' || h === 'bucket') { location.replace('#home'); return; }
     var section = h;
     if (/^day-\d{4}-\d{2}-\d{2}$/.test(h)) { logState.mode = 'day'; logState.anchor = h.slice(4); section = 'studylog'; viewStudyLog(); }
     else if (h === 'subjects') { section = 'studylog'; viewStudyLog(); }

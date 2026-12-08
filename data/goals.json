@@ -1,8 +1,44 @@
 {
-  "notes": "goals: things I'm working toward. status: active, done, paused. progress: 0-100 (or auto: 'study10k'). bucket: things I want to do once in my life. done: date when I did it.",
-  "goals": [
-    { "title": "10,000 hours of study during my PhD", "area": "Study", "by": "2032", "status": "active", "auto": "study10k" },
-    { "title": "Finish Merriam-Webster's Vocabulary Builder (30 units)", "area": "English", "status": "active", "progress": null }
-  ],
-  "bucket": []
+ "notes": "Home page: vision, life areas, goals (with steps) and bucket list. ex: true marks an example Claude added — keep it, change it or delete it. done: a date when it's achieved. Ticks on the site are kept in the browser; tell Claude to make them permanent here.",
+ "vision": "I study how words wound, and what education can do about it, and I keep a full life while I do it.",
+ "areas": [
+  { "id": "research", "emoji": "🎓", "name": "Research", "why": "PhD, writing, ideas" },
+  { "id": "english", "emoji": "✍️", "name": "English", "why": "reading, writing and speaking like a scholar" },
+  { "id": "family", "emoji": "💞", "name": "With 용규", "why": "our marriage across two countries" },
+  { "id": "health", "emoji": "💪", "name": "Body", "why": "strong, rested, well fed" },
+  { "id": "life", "emoji": "🌏", "name": "Life & joy", "why": "things worth doing once" }
+ ],
+ "goals": [
+  { "id": "study10k", "title": "10,000 hours of study during my PhD", "area": "research", "by": "2032", "auto": "study10k" },
+  { "id": "aera", "title": "Present at AERA", "area": "research", "by": "2027", "ex": true, "steps": [
+    { "id": "aera-1", "t": "Submit the proposal" }, { "id": "aera-2", "t": "Get accepted" }, { "id": "aera-3", "t": "Practice the talk with my cohort" }, { "id": "aera-4", "t": "Give the talk" } ] },
+  { "id": "paper1", "title": "Publish my first journal article", "area": "research", "by": "2028", "ex": true, "steps": [
+    { "id": "paper1-1", "t": "Turn a seminar paper into a full draft" }, { "id": "paper1-2", "t": "Get feedback from my advisor" }, { "id": "paper1-3", "t": "Submit" }, { "id": "paper1-4", "t": "Revise and resubmit" } ] },
+  { "id": "quals", "title": "Pass my qualifying exam", "area": "research", "by": "2028", "ex": true },
+  { "id": "prospectus", "title": "Defend my dissertation proposal", "area": "research", "by": "2029", "ex": true },
+  { "id": "phd", "title": "Finish the PhD and go home to Korea", "area": "research", "by": "2032", "ex": true },
+  { "id": "vocab30", "title": "Finish Merriam-Webster's Vocabulary Builder (30 units)", "area": "english", "by": "2027" },
+  { "id": "talk-en", "title": "Give a 20-minute talk in English without reading a script", "area": "english", "by": "2027", "ex": true },
+  { "id": "copying", "title": "Copy 100 model passages from strong papers", "area": "english", "by": "2027", "ex": true },
+  { "id": "pilsa", "title": "Copy passages together every day (me 6am, 용규 9pm)", "area": "family", "by": "every day", "ex": true },
+  { "id": "visits", "title": "See each other every season", "area": "family", "by": "2027", "ex": true, "steps": [
+    { "id": "visits-1", "t": "Winter: together in Korea", "done": "2026-11-29" }, { "id": "visits-2", "t": "Spring" }, { "id": "visits-3", "t": "Summer" }, { "id": "visits-4", "t": "Fall" } ] },
+  { "id": "strength", "title": "Lift or swim 4 days a week for a whole semester", "area": "health", "by": "2027", "ex": true },
+  { "id": "sleep", "title": "Up by 7am on weekdays, a whole month in a row", "area": "health", "by": "2027", "ex": true }
+ ],
+ "bucket": [
+  { "id": "b-light", "title": "조명 만들기", "area": "family", "with": "용규" },
+  { "id": "b-leaf", "title": "낙엽 책갈피 만들기", "area": "family", "with": "용규" },
+  { "id": "b-roadtrip", "title": "A road trip across the US", "area": "family", "with": "용규", "ex": true },
+  { "id": "b-fall", "title": "See the fall leaves in New England", "area": "family", "with": "용규", "ex": true },
+  { "id": "b-dinner", "title": "Cook a full Korean dinner for my cohort", "area": "life", "ex": true },
+  { "id": "b-aurora", "title": "See the northern lights", "area": "life", "ex": true },
+  { "id": "b-canyon", "title": "Watch the sunrise at the Grand Canyon", "area": "life", "ex": true },
+  { "id": "b-lake", "title": "Swim in Lake Michigan", "area": "health", "ex": true },
+  { "id": "b-10k", "title": "Run a 10K", "area": "health", "ex": true },
+  { "id": "b-abroad", "title": "Give a talk at a conference outside the US", "area": "research", "ex": true },
+  { "id": "b-author", "title": "Talk with an author whose paper changed my thinking", "area": "research", "ex": true },
+  { "id": "b-essay", "title": "Write an essay in Korean for teachers about words that wound", "area": "english", "ex": true },
+  { "id": "b-novel", "title": "Read a whole novel in English for fun", "area": "english", "ex": true }
+ ]
 }
