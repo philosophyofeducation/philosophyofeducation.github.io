@@ -249,7 +249,7 @@
     var bDone = bucket.filter(gDone).length, gDoneN = goals.filter(function (g) { return gPct(g) >= 100; }).length;
     var steps = []; goals.forEach(function (g) { (g.steps || []).forEach(function (s) { steps.push(s); }); });
     // map
-    var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>' + esc(G.vision || 'Where I\'m headed.') + '</h1>' +
+    var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span>' + (G.vision ? '<h1>' + esc(G.vision) + '</h1>' : '') +
       '<div class="gh-sum"><span>🎯 ' + gDoneN + ' / ' + goals.length + ' goals</span><span>✅ ' + steps.filter(gDone).length + ' / ' + steps.length + ' steps</span><span>🪣 ' + bDone + ' / ' + bucket.length + ' bucket list</span><span>📚 ' + (lifetime() / 60).toFixed(0) + ' / 10,000 hours</span></div></section>';
     html += '<section><div class="sec-head"><h2>🗺️ My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
       '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🐘</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
@@ -887,13 +887,15 @@
   function wordPages(w) {
     var mk = marks()[w.word];
     var left = '<div class="page left"><div class="pg-top"><span>' + esc(w.sub || w.cat) + '</span>' + (w.date ? '<span>' + esc(w.date) + '</span>' : '') + '</div>' +
-      '<h2 class="w-word">' + esc(w.word) + '</h2><div class="w-ko">' + esc(w.ko) + '</div><p class="w-en">' + esc(w.en) + '</p>' +
-      (w.usage ? '<div class="w-block"><span class="w-lab">How it\'s used</span><p>' + esc(w.usage) + '</p></div>' : '') +
-      (w.ety ? '<div class="w-block"><span class="w-lab">Roots</span><p>' + esc(w.ety) + '</p></div>' : '') +
+      '<h2 class="w-word">' + esc(w.word) + '</h2>' +
+      (w.ko ? '<div class="wf wf-ko"><span class="wf-lab">🇰🇷 뜻</span><div class="wf-v"><strong>' + esc(w.ko) + '</strong></div></div>' : '') +
+      (w.en ? '<div class="wf wf-en"><span class="wf-lab">📖 Meaning</span><div class="wf-v">' + esc(w.en) + '</div></div>' : '') +
+      (w.usage ? '<div class="wf wf-usage"><span class="wf-lab">🧩 How it\'s used</span><div class="wf-v">' + esc(w.usage) + '</div></div>' : '') +
+      (w.ety ? '<div class="wf wf-ety"><span class="wf-lab">🔎 Roots</span><div class="wf-v">' + esc(w.ety) + '</div></div>' : '') +
       '<div class="pg-foot">' + masteryHTML(w) + (statusPicker(w) || '<span class="pill ' + (w.status === 'shaky' ? '' : 'soft') + '">' + esc(w.status) + '</span>') + (w.record ? '<span class="muted pg-rec">quiz ' + esc(w.record) + ' right</span>' : '') + '</div></div>';
-    var right = '<div class="page right">' + (w.tip ? '<div class="w-tip"><span class="w-lab">Memory tip</span><p>' + esc(w.tip) + '</p></div>' : '') +
-      (w.text ? '<div class="w-block"><span class="w-lab">Where I met it</span><blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '') + '</div>' : '') +
-      (w.ex && w.ex.length ? '<div class="w-block"><span class="w-lab">Examples</span><ol class="w-ex">' + w.ex.map(function (x) { var re = blankRe(w.word); return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol></div>' : '') + '</div>';
+    var right = '<div class="page right">' + (w.tip ? '<div class="wf wf-tip"><span class="wf-lab">💡 Memory tip</span><div class="wf-v">' + esc(w.tip) + '</div></div>' : '') +
+      (w.text ? '<div class="wf wf-text"><span class="wf-lab">📍 Where I met it</span><div class="wf-v"><blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '') + '</div></div>' : '') +
+      (w.ex && w.ex.length ? '<div class="wf wf-ex"><span class="wf-lab">💬 Examples</span><div class="wf-v"><ol class="w-ex">' + w.ex.map(function (x) { var re = blankRe(w.word); return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol></div></div>' : '') + '</div>';
     return left + right;
   }
   function drawWordBody(set) {
@@ -965,13 +967,14 @@
     });
     function field(w, k) {
       var re = blankRe(w.word);
-      if (k === 'ko') return w.ko ? '<div class="wl-ko">' + esc(w.ko) + '</div>' : '';
-      if (k === 'en') return w.en ? '<p class="wl-en">' + esc(w.en) + '</p>' : '';
-      if (k === 'usage') return w.usage ? '<div class="wl-f"><span class="w-lab">How it\'s used</span><p>' + esc(w.usage) + '</p></div>' : '';
-      if (k === 'ety') return w.ety ? '<div class="wl-f"><span class="w-lab">Roots</span><p>' + esc(w.ety) + '</p></div>' : '';
-      if (k === 'tip') return w.tip ? '<p class="w-tipline">' + esc(w.tip) + '</p>' : '';
-      if (k === 'text') return w.text ? '<div class="wl-f"><span class="w-lab">Where I met it</span><blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '') + '</div>' : '';
-      if (k === 'ex') return w.ex && w.ex.length ? '<div class="wl-f"><span class="w-lab">Examples</span><ol class="w-ex">' + w.ex.map(function (x) { return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol></div>' : '';
+      function box(cls, lab, inner) { return '<div class="wf wf-' + cls + '"><span class="wf-lab">' + lab + '</span><div class="wf-v">' + inner + '</div></div>'; }
+      if (k === 'ko') return w.ko ? box('ko', '🇰🇷 뜻', '<strong>' + esc(w.ko) + '</strong>') : '';
+      if (k === 'en') return w.en ? box('en', '📖 Meaning', esc(w.en)) : '';
+      if (k === 'usage') return w.usage ? box('usage', '🧩 How it\'s used', esc(w.usage)) : '';
+      if (k === 'ety') return w.ety ? box('ety', '🔎 Roots', esc(w.ety)) : '';
+      if (k === 'tip') return w.tip ? box('tip', '💡 Memory tip', esc(w.tip)) : '';
+      if (k === 'text') return w.text ? box('text', '📍 Where I met it', '<blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '')) : '';
+      if (k === 'ex') return w.ex && w.ex.length ? box('ex', '💬 Examples', '<ol class="w-ex">' + w.ex.map(function (x) { return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol>') : '';
       return '';
     }
     var lastCat = '';
@@ -980,7 +983,7 @@
       if (cat !== lastCat) { head = '<h2 class="wl-cat">' + esc(cat) + '</h2>'; lastCat = cat; }
       return head + '<div class="wgroup"><h3>' + esc(sub || cat) + ' <span class="muted wl-n">' + groups[g].length + '</span></h3><div class="wl-items">' + groups[g].map(function (w) {
         var open = !!listOpen[w.word], fields = LIST_FIELDS.filter(function (f) { return show[f[0]] || open; }).map(function (f) { return field(w, f[0]); }).join('');
-        return '<article class="wl-item' + (open ? ' open' : '') + '"><div class="wl-head"><button type="button" class="wl-word" data-wlpeek="' + esc(w.word) + '" title="' + (open ? 'Hide details' : 'Show everything for this word') + '">' + esc(w.word) + '</button>' + masteryHTML(w) + (statusPicker(w) || (w.status === 'shaky' ? '<span class="pill">shaky</span>' : '')) + '<button type="button" class="linkbtn wl-open" data-wopen="' + esc(w.word) + '">book ↗</button></div>' + (fields ? '<div class="wl-body">' + fields + '</div>' : '') + '</article>';
+        return '<article class="wl-item' + (open ? ' open' : '') + (fields ? ' has-body' : '') + '"><div class="wl-head"><button type="button" class="wl-word" data-wlpeek="' + esc(w.word) + '" title="' + (open ? 'Hide details' : 'Show everything for this word') + '">' + esc(w.word) + '</button><div class="wl-meta">' + masteryHTML(w) + (statusPicker(w) || (w.status === 'shaky' ? '<span class="pill">shaky</span>' : '')) + '</div><button type="button" class="linkbtn wl-open" data-wopen="' + esc(w.word) + '">📒 book</button></div>' + (fields ? '<div class="wl-body">' + fields + '</div>' : '') + '</article>';
       }).join('') + '</div></div>';
     }).join('');
     box.innerHTML = '<div class="wl-tools"><span class="w-lab">Show</span><div class="wl-toggles">' + LIST_FIELDS.map(function (f) { return '<button type="button" class="wl-tg" data-wltg="' + f[0] + '" aria-pressed="' + !!show[f[0]] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
