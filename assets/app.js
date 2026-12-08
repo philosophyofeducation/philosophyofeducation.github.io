@@ -174,29 +174,28 @@
       food: e.processed === true ? 'had some today' : 'no snacks, no processed food',
       exercise: ex && ex.length ? ex.join(', ') : 'pick what I did below'
     };
-    var groups = HGROUPS.map(function (G) {
-      var hs = HABITS.filter(function (h) { return h.group === G[0]; });
-      var body = hs.map(function (h) {
-        if (h.id === 'wake') return '<label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">⏰</span><span class="rt-txt"><span class="rt-name">Woke up</span><span class="rt-sub">' + esc(h.goal(g)) + '</span></span><input type="time" data-ci-time="wake" value="' + esc(e.wake || '') + '"' + (edit ? '' : ' disabled') + '></label>';
-        var extra = '';
-        if (h.id === 'exercise') extra = '<div class="rt-chips">' + EXERCISES.map(function (x) { return '<button type="button" class="chip" data-ci-ex="' + x + '" aria-pressed="' + !!(ex && ex.indexOf(x) >= 0) + '"' + (edit ? '' : ' disabled') + '>' + (EXEMO[x] || '') + ' ' + x + '</button>'; }).join('') + '</div>';
-        if (h.id === 'food' && edit) extra = '<div class="rt-chips"><button type="button" class="chip" data-ci-bool="processed" data-v="true" aria-pressed="' + (e.processed === true) + '">🍩 had some</button></div>';
-        return tog(h, subs[h.id]) + extra;
-      }).join('');
-      return '<div class="rt-group"><h3><span aria-hidden="true">' + G[1] + '</span> ' + G[2] + '</h3>' + body + '</div>';
-    }).join('');
-    var eat = '<div class="rt-group rt-eat"><h3><span aria-hidden="true">🍳</span> Eating window</h3>' +
-      '<div class="rt-two"><label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">🍽️</span><span class="rt-txt"><span class="rt-name">First bite</span><span class="rt-sub">started eating</span></span><input type="time" data-ci-time="eatStart" value="' + esc(e.eatStart || '') + '"' + (edit ? '' : ' disabled') + '></label>' +
-      '<label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">🌙</span><span class="rt-txt"><span class="rt-name">Last bite</span><span class="rt-sub">stopped eating</span></span><input type="time" data-ci-time="eatEnd" value="' + esc(e.eatEnd || '') + '"' + (edit ? '' : ' disabled') + '></label></div>' +
-      '<ul class="ci-meals">' + (meals.length ? meals.map(function (m, i) { return '<li><span class="mt">' + (m.time ? tfmt(tmin(m.time)) : '') + '</span><span>' + esc(m.what) + (m.processed ? ' 🍩' : '') + '</span>' + (edit ? '<button type="button" class="linkbtn" data-ci-delmeal="' + i + '" aria-label="Remove ' + esc(m.what) + '">remove</button>' : '') + '</li>'; }).join('') : '<li class="muted">Nothing logged yet.</li>') + '</ul>' +
+    function timeIn(field, emo, name, sub) { return '<label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">' + emo + '</span><span class="rt-txt"><span class="rt-name">' + name + '</span><span class="rt-sub">' + sub + '</span></span><input type="time" data-ci-time="' + field + '" value="' + esc(e[field] || '') + '"' + (edit ? '' : ' disabled') + '></label>'; }
+    function hab(id) {
+      var h = H(id), extra = '';
+      if (id === 'exercise') extra = '<div class="rt-chips">' + EXERCISES.map(function (x) { return '<button type="button" class="chip" data-ci-ex="' + x + '" aria-pressed="' + !!(ex && ex.indexOf(x) >= 0) + '"' + (edit ? '' : ' disabled') + '>' + (EXEMO[x] || '') + ' ' + x + '</button>'; }).join('') + '</div>';
+      if (id === 'food' && edit) extra = '<div class="rt-chips"><button type="button" class="chip" data-ci-bool="processed" data-v="true" aria-pressed="' + (e.processed === true) + '">🍩 had some</button></div>';
+      return '<div class="rt-wrap">' + tog(h, subs[id]) + extra + '</div>';
+    }
+    var mealsBox = '<div class="rt-meals"><span class="rt-mh">🍽️ What I ate</span><ul class="ci-meals">' + (meals.length ? meals.map(function (m, i) { return '<li><span class="mt">' + (m.time ? tfmt(tmin(m.time)) : '') + '</span><span>' + esc(m.what) + (m.processed ? ' 🍩' : '') + '</span>' + (edit ? '<button type="button" class="linkbtn" data-ci-delmeal="' + i + '" aria-label="Remove ' + esc(m.what) + '">remove</button>' : '') + '</li>'; }).join('') : '<li class="muted">Nothing logged yet.</li>') + '</ul>' +
       (edit ? '<form class="ci-addmeal" data-ci-meal><input type="time" name="t" required aria-label="Meal time"><input type="text" name="w" required placeholder="What I ate" aria-label="What I ate"><label class="ci-proc"><input type="checkbox" name="p"> 🍩 processed</label><button type="submit" class="btn">Add</button></form>' : '') + '</div>';
+    var slots = [
+      ['morning', '🌅', 'Morning', timeIn('wake', '⏰', 'Woke up', esc(H('wake').goal(g) || 'what time?')) + hab('supp') + hab('stretch')],
+      ['day', '☀️', 'Day', timeIn('eatStart', '🍳', 'First bite', 'started eating') + hab('study5') + hab('vocab') + hab('exercise') + hab('food') + mealsBox],
+      ['evening', '🌙', 'Evening', timeIn('eatEnd', '🍵', 'Last bite', 'stopped eating') + hab('fast') + hab('journal')]
+    ];
+    var groups = '<ol class="rt-time-line">' + slots.map(function (S) { return '<li class="rt-slot s-' + S[0] + '"><h3><span class="rt-dot" aria-hidden="true">' + S[1] + '</span>' + S[2] + '</h3><div class="rt-slot-b">' + S[3] + '</div></li>'; }).join('') + '</ol>', eat = '';
     return '<section class="routine" id="checkin"><div class="rt-head"><div><span class="kicker">' + (k === tk ? 'Today' : 'Yesterday') + ' · ' + esc(fmtDate(k)) + '</span><h2>My routine ' + (done === list.length ? '🎉' : '✨') + '</h2></div>' +
       '<div class="seg sm"><button type="button" data-ci-date="' + tk + '" aria-pressed="' + (k === tk) + '">Today</button><button type="button" data-ci-date="' + y + '" aria-pressed="' + (k === y) + '">Yesterday</button></div></div>' +
       '<div class="rt-prog"><div class="bar goal"><span style="width:' + (done / list.length * 100).toFixed(1) + '%"></span></div><span class="num">' + done + ' / ' + list.length + '</span><span class="muted ci-status" id="ci-status" aria-live="polite">' + esc(CI.status) + '</span></div>' +
       (edit ? '' : '<p class="rt-lock">🔒 This device can\'t save yet. Open the site once with my private <code>#key-…</code> link to turn on editing.</p>') +
-      '<div class="rt-grid">' + groups + eat + '</div></section>';
+      groups + '</section>';
   }
-  var EXEMO = { swim: '🏊‍♀️', weights: '🏋️‍♀️', yoga: '🧘‍♀️', 'home workout': '🤸‍♀️', walk: '🚶‍♀️', workout: '💪' };
+  var EXEMO = { swim: '🏊🏼‍♀️', weights: '🏋🏼‍♀️', yoga: '🧘🏼‍♀️', 'home workout': '🤸🏼‍♀️', walk: '🚶🏼‍♀️', workout: '💪🏼' };
   var RT_FIELD = { study5: 'study5', vocab: 'vocabBuilder', journal: 'journal', supp: 'supplements', stretch: 'stretch', fast: 'fasting' };
   function bindCheckin(root, redraw) {
     var k = CI.date;
@@ -233,55 +232,65 @@
     if (g.steps && g.steps.length) return g.steps.filter(gDone).length / g.steps.length * 100;
     return g.progress == null ? 0 : +g.progress;
   }
+  function pageHead(emoji, title, sub) { return '<header class="phead"><h1><span class="ph-e" aria-hidden="true">' + emoji + '</span>' + esc(title) + '</h1>' + (sub ? '<p class="ph-sub">' + sub + '</p>' : '') + '</header>'; }
+  var AREA_ORDER = ['research', 'english', 'health', 'family', 'life'];
   function viewHome() {
-    var G = D.goals || {}, areas = G.areas || [], goals = G.goals || [], bucket = G.bucket || [];
+    var G = D.goals || {}, goals = G.goals || [], bucket = G.bucket || [];
+    var areas = (G.areas || []).slice().sort(function (a, b) { var i = AREA_ORDER.indexOf(a.id), j = AREA_ORDER.indexOf(b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
     var A = {}; areas.forEach(function (a) { A[a.id] = a; });
     function inArea(x) { return !GH.area || x.area === GH.area; }
     function areaStats(id) {
       var gs = goals.filter(function (g) { return g.area === id; }), bs = bucket.filter(function (b) { return b.area === id; });
       var parts = gs.map(gPct).concat(bs.map(function (b) { return gDone(b) ? 100 : 0; }));
-      return { g: gs.length, b: bs.length, pct: parts.length ? parts.reduce(function (x, y) { return x + y; }, 0) / parts.length : 0, done: gs.filter(function (g) { return gPct(g) >= 100; }).length + bs.filter(gDone).length };
+      return { g: gs.length, b: bs.length, pct: parts.length ? parts.reduce(function (x, y) { return x + y; }, 0) / parts.length : 0 };
     }
     function ring(p) { var r = 22, c = 2 * Math.PI * r; return '<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="' + r + '" class="rb"/><circle cx="26" cy="26" r="' + r + '" class="rf" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 26 26)"/></svg>'; }
     function exTag(x) { return x.ex ? '<span class="pill soft ex" title="An example to keep, change or delete">예시</span>' : ''; }
-    var allParts = goals.map(gPct).concat(bucket.map(function (b) { return gDone(b) ? 100 : 0; }));
-    var overall = allParts.length ? allParts.reduce(function (x, y) { return x + y; }, 0) / allParts.length : 0;
-    var bDone = bucket.filter(gDone).length, gDoneN = goals.filter(function (g) { return gPct(g) >= 100; }).length;
-    var steps = []; goals.forEach(function (g) { (g.steps || []).forEach(function (s) { steps.push(s); }); });
+    var tk = todayKey(), d = pd(tk);
+    var html = '<div class="view home">' + pageHead('🐘', '현진', esc(WD[d.getDay()] + ', ' + MONL[d.getMonth()] + ' ' + d.getDate())) + todayCardHTML();
     // map
-    var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span>' + (G.vision ? '<h1>' + esc(G.vision) + '</h1>' : '') +
-      '<div class="gh-sum"><span>🎯 ' + gDoneN + ' / ' + goals.length + ' goals</span><span>✅ ' + steps.filter(gDone).length + ' / ' + steps.length + ' steps</span><span>🪣 ' + bDone + ' / ' + bucket.length + ' bucket list</span><span>📚 ' + (lifetime() / 60).toFixed(0) + ' / 10,000 hours</span></div></section>';
-    html += '<section><div class="sec-head"><h2>🗺️ My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
-      '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🐘</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
-      '<div class="gm-areas">' + areas.map(function (a) { var s = areaStats(a.id); return '<button type="button" class="gm-area' + (GH.area === a.id ? ' on' : '') + '" data-ga="' + esc(a.id) + '">' + ring(s.pct) + '<span class="gm-e" aria-hidden="true">' + a.emoji + '</span><span class="gm-n">' + esc(a.name) + '</span><span class="gm-w">' + esc(a.why || '') + '</span><span class="gm-p">' + s.g + ' goals · ' + s.b + ' wishes · ' + s.pct.toFixed(0) + '%</span></button>'; }).join('') + '</div></div></section>';
-    // goals by horizon
-    var gl = goals.filter(inArea);
-    var hz = [['now', '🔥 This year', function (g) { return /2026|2027|every/.test(String(g.by || '')); }], ['phd', '🎓 During the PhD', function (g) { return !/2026|2027|every/.test(String(g.by || '')); }]];
-    html += '<section><div class="sec-head"><h2>🎯 Goals' + (GH.area ? ' · ' + esc(A[GH.area].emoji + ' ' + A[GH.area].name) : '') + '</h2><span class="muted">tap a step when it\'s done</span></div><div class="gcols">' + hz.map(function (h) {
-      var list = gl.filter(h[2]);
-      return '<div class="gcol"><h3>' + h[1] + '</h3>' + (list.length ? list.map(function (g) {
-        var p = gPct(g), a = A[g.area] || {}, d = p >= 100;
-        return '<article class="gcard' + (d ? ' done' : '') + '"><div class="gc-top"><span class="gc-a">' + (a.emoji || '') + ' ' + esc(a.name || '') + (g.by ? ' · ' + esc(g.by) : '') + '</span>' + exTag(g) + '</div>' +
-          '<div class="gc-title">' + (g.steps || g.auto ? '' : '<button type="button" class="gck' + (gDone(g) ? ' on' : '') + '" data-gt="' + esc(g.id) + '" aria-label="Mark done">' + (gDone(g) ? '✓' : '') + '</button>') + '<h4>' + esc(g.title) + '</h4></div>' +
-          '<div class="gl-bar"><span style="width:' + p.toFixed(1) + '%"></span></div><span class="gl-pct">' + (g.auto ? p.toFixed(2) : p.toFixed(0)) + '%' + (d ? ' 🎉' : '') + '</span>' +
-          (g.steps ? '<ul class="gsteps">' + g.steps.map(function (s) { var sd = gDone(s); return '<li><button type="button" class="gstep' + (sd ? ' on' : '') + '" data-gt="' + esc(s.id) + '"><span class="gck' + (sd ? ' on' : '') + '" aria-hidden="true">' + (sd ? '✓' : '') + '</span><span>' + esc(s.t) + '</span>' + (sd ? '<span class="muted gdate">' + esc(zDate(sd)) + '</span>' : '') + '</button></li>'; }).join('') + '</ul>' : '') + '</article>';
-      }).join('') : '<div class="empty-state">Nothing here yet.</div>') + '</div>';
+    html += '<section><div class="sec-head"><h2>🗺️ My map</h2><span class="muted">tap an area to see only its goals</span></div><div class="gm-areas">' + areas.map(function (a) { var s = areaStats(a.id); return '<button type="button" class="gm-area a-' + esc(a.id) + (GH.area === a.id ? ' on' : '') + '" data-ga="' + esc(a.id) + '" aria-pressed="' + (GH.area === a.id) + '">' + ring(s.pct) + '<span class="gm-e" aria-hidden="true">' + a.emoji + '</span><span class="gm-n">' + esc(a.name) + '</span><span class="gm-w">' + esc(a.why || '') + '</span><span class="gm-p">🎯 ' + s.g + ' · 🪣 ' + s.b + '</span></button>'; }).join('') + '</div>' +
+      (GH.area ? '<p class="gm-clear"><button type="button" class="linkbtn" data-ga="' + esc(GH.area) + '">← show every area</button></p>' : '') + '</section>';
+    // goals, grouped by area in map order
+    html += '<section><div class="sec-head"><h2>🎯 Goals</h2><span class="muted">tap to tick off</span></div><div class="glist">' + areas.filter(function (a) { return !GH.area || GH.area === a.id; }).map(function (a) {
+      var list = goals.filter(function (g) { return g.area === a.id; });
+      if (!list.length) return '';
+      return '<div class="garea a-' + esc(a.id) + '"><h3><span aria-hidden="true">' + a.emoji + '</span> ' + esc(a.name) + '</h3>' + list.map(function (g) {
+        var p = gPct(g), dn = p >= 100, simple = !(g.steps || g.auto);
+        var head = '<div class="gr-head">' + (simple ? '<button type="button" class="gck' + (dn ? ' on' : '') + '" data-gt="' + esc(g.id) + '" aria-label="Mark done">' + (dn ? '✓' : '') + '</button>' : '<span class="gr-pct">' + (g.auto ? p.toFixed(1) : p.toFixed(0)) + '%</span>') +
+          '<span class="gr-t">' + esc(g.title) + '</span>' + (g.by ? '<span class="gr-by">' + esc(g.by) + '</span>' : '') + exTag(g) + '</div>';
+        var bar = simple ? '' : '<div class="gl-bar"><span style="width:' + p.toFixed(1) + '%"></span></div>';
+        var steps = g.steps ? '<ul class="gsteps">' + g.steps.map(function (st) { var sd = gDone(st); return '<li><button type="button" class="gstep' + (sd ? ' on' : '') + '" data-gt="' + esc(st.id) + '"><span class="gck sm' + (sd ? ' on' : '') + '" aria-hidden="true">' + (sd ? '✓' : '') + '</span><span>' + esc(st.t) + '</span>' + (sd ? '<span class="muted gdate">' + esc(zDate(sd)) + '</span>' : '') + '</button></li>'; }).join('') + '</ul>' : '';
+        return '<article class="grow' + (dn ? ' done' : '') + '">' + head + bar + steps + '</article>';
+      }).join('') + '</div>';
     }).join('') + '</div></section>';
     // bucket
-    var bl = bucket.filter(inArea), bOpen = bl.filter(function (b) { return !gDone(b); }), bDid = bl.filter(gDone);
+    var bl = bucket.filter(inArea).sort(function (x, y) { return AREA_ORDER.indexOf(x.area) - AREA_ORDER.indexOf(y.area); }), bOpen = bl.filter(function (b) { return !gDone(b); }), bDid = bl.filter(gDone);
     var shown = GH.show === 'done' ? bDid : GH.show === 'all' ? bOpen.concat(bDid) : bOpen;
     html += '<section><div class="sec-head"><h2>🪣 Bucket list</h2><div class="filters" role="group" aria-label="Show">' + [['open', 'To do · ' + bOpen.length], ['done', 'Done · ' + bDid.length], ['all', 'All']].map(function (f) { return '<button type="button" data-gs="' + f[0] + '" aria-pressed="' + (GH.show === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="gl-bar wide"><span style="width:' + (bl.length ? bDid.length / bl.length * 100 : 0).toFixed(1) + '%"></span></div>' +
-      (shown.length ? '<div class="bgrid">' + shown.map(function (b) { var a = A[b.area] || {}, d = gDone(b); return '<button type="button" class="bcard' + (d ? ' done' : '') + '" data-gt="' + esc(b.id) + '"><span class="bc-e" aria-hidden="true">' + (d ? '✅' : (a.emoji || '⭐')) + '</span><span class="bc-t">' + esc(b.title) + '</span><span class="bc-m">' + (b.with ? '💞 with ' + esc(b.with) : esc(a.name || '')) + (d ? ' · ' + esc(zDate(d)) : '') + '</span>' + exTag(b) + '</button>'; }).join('') + '</div>' : '<div class="empty-state">' + (GH.show === 'done' ? 'Nothing checked off yet. Soon. ✨' : 'All done here. 🎉') + '</div>') + '</section>';
-    html += '<p class="muted gh-note">Ticks are kept on this device. Tell Claude to add, change or remove goals and wishes, and to make ticks permanent. Items marked 예시 are examples.</p></div>';
+      (shown.length ? '<div class="bgrid">' + shown.map(function (b) { var a = A[b.area] || {}, dn = gDone(b); return '<button type="button" class="bcard a-' + esc(b.area) + (dn ? ' done' : '') + '" data-gt="' + esc(b.id) + '"><span class="bc-e" aria-hidden="true">' + (dn ? '✅' : (a.emoji || '⭐')) + '</span><span class="bc-t">' + esc(b.title) + '</span><span class="bc-m">' + (b.with ? '💍 with ' + esc(b.with) : esc(a.name || '')) + (dn ? ' · ' + esc(zDate(dn)) : '') + '</span>' + exTag(b) + '</button>'; }).join('') + '</div>' : '<div class="empty-state">' + (GH.show === 'done' ? 'Nothing checked off yet. Soon. ✨' : 'All done here. 🎉') + '</div>') + '</section>';
+    html += '<p class="muted gh-note">예시 = an example. Tell Claude to keep, change or delete it.</p></div>';
     app.innerHTML = html;
     app.querySelectorAll('[data-ga]').forEach(function (b) { b.addEventListener('click', function () { var a = b.getAttribute('data-ga'); GH.area = GH.area === a ? '' : a; var y = window.scrollY; viewHome(); window.scrollTo(0, y); }); });
     app.querySelectorAll('[data-gs]').forEach(function (b) { b.addEventListener('click', function () { GH.show = b.getAttribute('data-gs'); var y = window.scrollY; viewHome(); window.scrollTo(0, y); }); });
     app.querySelectorAll('[data-gt]').forEach(function (b) { b.addEventListener('click', function () {
       var id = b.getAttribute('data-gt'), base = null;
-      goals.concat(bucket).forEach(function (x) { if (x.id === id) base = x.done; (x.steps || []).forEach(function (s) { if (s.id === id) base = s.done; }); });
+      goals.concat(bucket).forEach(function (x) { if (x.id === id) base = x.done; (x.steps || []).forEach(function (st) { if (st.id === id) base = st.done; }); });
       gToggle(id, base); var y = window.scrollY; viewHome(); window.scrollTo(0, y);
     }); });
+  }
+  // today at a glance (home)
+  function todayCardHTML() {
+    var tk = todayKey(), e = D.habits.days[tk] || {}, g = D.habits.goals || {};
+    var list = HABITS.filter(function (h) { return h.id !== 'wake'; });
+    var done = list.filter(function (h) { var v = h.val(tk, e); return v != null && h.met(v, g, tk); });
+    var left = list.filter(function (h) { return done.indexOf(h) < 0; });
+    var m = ypMin(tk) || 0, words = (D.words || []).filter(function (w) { return w.status !== 'got it'; }).length;
+    var hint = tk < HSTART ? '✨ My new routine starts tomorrow, ' + esc(zDate(HSTART)) + '.' : (left.length ? 'Still to do: ' + left.map(function (h) { return h.emoji + ' ' + esc(h.name); }).join(' · ') : '🎉 Everything is done today.');
+    return '<section class="todaycard"><a class="tc-box" href="#habits"><span class="tc-l">✅ My routine</span><span class="tc-v">' + done.length + ' / ' + list.length + '</span><div class="bar goal"><span style="width:' + (done.length / list.length * 100).toFixed(1) + '%"></span></div></a>' +
+      '<a class="tc-box" href="#studylog"><span class="tc-l">📚 Study today</span><span class="tc-v">' + hm(m) + '</span><div class="bar goal"><span style="width:' + Math.min(100, m / 300 * 100).toFixed(1) + '%"></span></div></a>' +
+      '<a class="tc-box" href="#words"><span class="tc-l">🔤 Words to learn</span><span class="tc-v">' + words + '</span><span class="tc-s">not "got it" yet</span></a>' +
+      '<p class="tc-hint">' + hint + '</p></section>';
   }
   function wordsToday(tk) { return (D.words || []).some(function (w) { return w.last === tk; }); }
   function todayHTML(tk) {
@@ -361,7 +370,7 @@
     var sum = sumRange(start, effEnd < start ? start : effEnd);
     var canPrev = start > first, canNext = end < tk;
     var owner = isOwner();
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">⏱️ Habits · Study time</span><h1>Hours, and what I did with them.</h1>' + habitsTabs('studylog') + subNav('overview') + '</section>' +
+    var html = '<div class="view">' + pageHead('✅', 'Habits', 'Study time from 열품타') + '<section style="display:grid;gap:14px">' + habitsTabs('studylog') + subNav('overview') + '</section>' +
       '<section style="display:grid;gap:20px"><div class="period"><div class="seg" role="group" aria-label="Period">' +
       ['month', 'week', 'day', 'year'].map(function (m) { return '<button type="button" data-mode="' + m + '" aria-pressed="' + (m === mode) + '">' + m.charAt(0).toUpperCase() + m.slice(1) + '</button>'; }).join('') +
       '</div><div class="stepper"><button type="button" id="prev" aria-label="Previous" ' + (canPrev ? '' : 'disabled') + '>←</button><span class="label">' + esc(label) + '</span><button type="button" id="next" aria-label="Next" ' + (canNext ? '' : 'disabled') + '>→</button><button type="button" class="btn" id="jump-today" style="width:auto;height:34px;padding:0 12px">Today</button></div></div>';
@@ -586,24 +595,26 @@
   var HABITS = [
     { id: 'wake', group: 'morning', emoji: '⏰', name: 'Woke up', val: function (k, e) { return e && e.wake ? tmin(e.wake) : null; }, show: tfmt,
       met: function (v, g) { return g.wake ? v <= tmin(g.wake) : true; }, goal: function (g) { return g.wake ? 'by ' + tfmt(tmin(g.wake)) : ''; } },
-    { id: 'study5', group: 'study', emoji: '📚', name: 'Study 5 hours', val: function (k, e) { var b = bool(e, 'study5'); if (b != null) return b; var m = ypMin(k); if (m == null || (k === todayKey() && m < 300)) return null; return m >= 300; },
+    { id: 'study5', group: 'day', emoji: '📚', name: 'Study 5 hours', val: function (k, e) { var b = bool(e, 'study5'); if (b != null) return b; var m = ypMin(k); if (m == null || (k === todayKey() && m < 300)) return null; return m >= 300; },
       show: function (v) { return v ? 'done' : 'not today'; }, met: function (v) { return v; }, goal: function () { return 'tick it, or YPT fills it'; } },
-    { id: 'vocab', group: 'study', emoji: '🔤', name: 'English words', val: function (k, e) { var b = bool(e, 'vocabBuilder'); if (b != null) return b; return (D.words || []).some(function (w) { return w.last === k; }) ? true : null; },
+    { id: 'vocab', group: 'day', emoji: '🔤', name: 'English words', val: function (k, e) { var b = bool(e, 'vocabBuilder'); if (b != null) return b; return (D.words || []).some(function (w) { return w.last === k; }) ? true : null; },
       show: function (v) { return v ? 'done' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'journal', group: 'study', emoji: '📓', name: 'Journal', val: function (k, e) { return bool(e, 'journal'); },
+    { id: 'journal', group: 'evening', emoji: '📓', name: 'Journal', val: function (k, e) { return bool(e, 'journal'); },
       show: function (v) { return v ? 'written' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'food', group: 'food', emoji: '🥗', name: 'No processed food', val: function (k, e) { var b = bool(e, 'processed'); if (b != null) return b; if (e && Array.isArray(e.meals) && e.meals.length) return e.meals.some(function (m) { return m.processed; }); return null; },
+    { id: 'food', group: 'day', emoji: '🥗', name: 'No processed food', val: function (k, e) { var b = bool(e, 'processed'); if (b != null) return b; if (e && Array.isArray(e.meals) && e.meals.length) return e.meals.some(function (m) { return m.processed; }); return null; },
       show: function (v) { return v ? 'had some' : 'clean'; }, met: function (v) { return !v; }, goal: function () { return 'no snacks, no processed food'; } },
-    { id: 'fast', group: 'food', emoji: '⏳', name: 'Intermittent fasting', val: function (k, e) { var b = bool(e, 'fasting'); if (b != null) return b; var h = mealFast(k); return h == null ? null : h; },
+    { id: 'fast', group: 'evening', emoji: '⏳', name: 'Intermittent fasting', val: function (k, e) { var b = bool(e, 'fasting'); if (b != null) return b; var h = mealFast(k); return h == null ? null : h; },
       show: function (v) { return typeof v === 'boolean' ? (v ? 'done' : 'broke it') : v + 'h fast'; }, met: function (v, g) { return typeof v === 'boolean' ? v : v >= (g.fastHours || 14); }, goal: function (g) { return (g.fastHours || 14) + 'h between last and first bite'; } },
-    { id: 'supp', group: 'food', emoji: '💊', name: 'Supplements', val: function (k, e) { return bool(e, 'supplements'); },
+    { id: 'supp', group: 'morning', emoji: '💊', name: 'Supplements', val: function (k, e) { return bool(e, 'supplements'); },
       show: function (v) { return v ? 'taken' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'exercise', group: 'body', emoji: '🏃‍♀️', name: 'Exercise', val: function (k, e) { return e && Array.isArray(e.exercise) ? e.exercise : null; },
+    { id: 'exercise', group: 'day', emoji: '🏃🏼‍♀️', name: 'Exercise', val: function (k, e) { return e && Array.isArray(e.exercise) ? e.exercise : null; },
       show: function (v) { return v.length ? v.join(', ') : 'rest day'; }, met: function (v) { return v.length > 0; }, goal: function (g) { return (g.exerciseDaysPerWeek || 4) + ' days a week'; } },
-    { id: 'stretch', group: 'body', emoji: '🧘‍♀️', name: 'Stretching', val: function (k, e) { return bool(e, 'stretch'); },
+    { id: 'stretch', group: 'morning', emoji: '🧘🏼‍♀️', name: 'Stretching', val: function (k, e) { return bool(e, 'stretch'); },
       show: function (v) { return v ? 'done' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } }
   ];
-  var HGROUPS = [['morning', '🌅', 'Morning'], ['study', '📚', 'Study'], ['food', '🍽️', 'Eating'], ['body', '💪', 'Body']];
+  var HGROUPS = [['morning', '🌅', 'Morning'], ['day', '☀️', 'Day'], ['evening', '🌙', 'Evening']];
+  var HORDER = ['wake', 'supp', 'stretch', 'study5', 'vocab', 'exercise', 'food', 'fast', 'journal'];
+  function hSorted(list) { return list.slice().sort(function (a, b) { return HORDER.indexOf(a.id) - HORDER.indexOf(b.id); }); }
   function eatBounds(k) {
     var e = D.habits.days[k] || {}, t = Array.isArray(e.meals) ? e.meals.map(function (m) { return tmin(m.time); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; }) : [];
     var first = e.eatStart ? tmin(e.eatStart) : (t.length ? t[0] : null), last = e.eatEnd ? tmin(e.eatEnd) : (t.length ? t[t.length - 1] : null);
@@ -674,11 +685,34 @@
       var met = function (id) { return ks.filter(function (k) { return habitCell(H(id), k).state === 'met'; }).length; };
       var wk = avg(ks.map(function (k) { return H('wake').val(k, D.habits.days[k]); }));
       rows.push('<tr' + (w === 0 ? ' class="cur"' : '') + '><th scope="row">' + (w === 0 ? 'This week' : 'Week of ' + esc(MON[mon.getMonth()] + ' ' + mon.getDate())) + '</th><td>' + tfmt(wk) + '</td>' +
-        HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = met(h.id); return '<td class="' + (n >= ks.length ? 'ok' : '') + '">' + n + '/' + ks.length + '</td>'; }).join('') + '</tr>');
+        hSorted(HABITS.filter(function (h) { return h.id !== 'wake'; })).map(function (h) { var n = met(h.id); return '<td class="' + (n >= ks.length ? 'ok' : '') + '">' + n + '/' + ks.length + '</td>'; }).join('') + '</tr>');
     }
     if (!rows.length) return '';
     return '<section><div class="sec-head"><h2>🗓️ Week by week</h2><span class="muted">days on target</span></div><div class="wtable-wrap"><table class="wtable"><thead><tr><th></th><th>⏰ Wake</th>' +
-      HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { return '<th>' + h.emoji + ' ' + esc(h.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></section>';
+      hSorted(HABITS.filter(function (h) { return h.id !== 'wake'; })).map(function (h) { return '<th>' + h.emoji + ' ' + esc(h.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></section>';
+  }
+  var HD = { sel: null };
+  function habitDetailHTML(keys) {
+    if (!HD.sel) return '';
+    var h = H(HD.sel), g = D.habits.goals || {}, tk = todayKey();
+    var cells = keys.map(function (k) { return { k: k, c: habitCell(h, k) }; });
+    var rec = cells.filter(function (x) { return x.c.state !== 'none'; }), met = rec.filter(function (x) { return x.c.state === 'met'; });
+    var cur = 0, best = 0, run = 0;
+    cells.forEach(function (x) { if (x.c.state === 'met') { run++; best = Math.max(best, run); } else if (!(x.k === tk && x.c.state === 'none')) run = 0; });
+    for (var i = cells.length - 1; i >= 0; i--) { var st = cells[i].c.state; if (st === 'met') cur++; else if (i === cells.length - 1 && st === 'none') continue; else break; }
+    var weeks = [], byW = {};
+    keys.forEach(function (k) { var m = key(monday(pd(k))); if (!byW[m]) { byW[m] = []; weeks.push(m); } byW[m].push(k); });
+    weeks = weeks.slice(-10).reverse();
+    var extra = '';
+    if (h.id === 'wake') { var vs = rec.map(function (x) { return x.c.v; }); extra = '<div class="hd-stat"><span>Average</span><strong>' + tfmt(avg(vs)) + '</strong></div><div class="hd-stat"><span>Earliest</span><strong>' + (vs.length ? tfmt(Math.min.apply(null, vs)) : '–') + '</strong></div>'; }
+    if (h.id === 'exercise') { var cnt = {}; rec.forEach(function (x) { (x.c.v || []).forEach(function (t) { cnt[t] = (cnt[t] || 0) + 1; }); }); extra = '<div class="hd-stat wide"><span>What I did</span><strong>' + (Object.keys(cnt).length ? Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(function (t) { return (EXEMO[t] || '') + ' ' + esc(t) + ' ×' + cnt[t]; }).join(' · ') : '–') + '</strong></div>'; }
+    return '<section class="hdetail" id="hdetail"><div class="sec-head"><h2>' + h.emoji + ' ' + esc(h.name) + ' · my record</h2><button type="button" class="linkbtn" data-hsel="' + h.id + '">close</button></div>' +
+      '<div class="hd-stats"><div class="hd-stat"><span>Days on target</span><strong>' + met.length + '</strong><em>of ' + rec.length + ' recorded</em></div>' +
+      '<div class="hd-stat"><span>Hit rate</span><strong>' + (rec.length ? Math.round(met.length / rec.length * 100) : 0) + '%</strong></div>' +
+      '<div class="hd-stat"><span>Current streak</span><strong>' + cur + ' 🔥</strong></div><div class="hd-stat"><span>Best streak</span><strong>' + best + '</strong></div>' + extra + '</div>' +
+      (h.id === 'wake' || h.id === 'fast' ? '<div class="chart" id="hd-chart"></div>' : '') +
+      '<h3 class="hd-h">Week by week</h3><div class="hd-weeks">' + weeks.map(function (m) { var ks = byW[m], n = ks.filter(function (k) { return habitCell(h, k).state === 'met'; }).length, dd = pd(m); return '<div class="hd-w"><span class="hd-wl">' + (m === key(monday(pd(tk))) ? 'This week' : MON[dd.getMonth()] + ' ' + dd.getDate()) + '</span><span class="hd-wb"><span style="width:' + (n / 7 * 100).toFixed(1) + '%"></span></span><span class="hd-wn">' + n + ' / ' + ks.length + '</span></div>'; }).join('') + '</div>' +
+      '<h3 class="hd-h">Last 14 days</h3><ul class="hd-days">' + cells.slice(-14).reverse().map(function (x) { var dd = pd(x.k); return '<li class="' + x.c.state + '"><span>' + WD[dd.getDay()] + ' ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '</span><span>' + esc(x.c.text) + '</span></li>'; }).join('') + '</ul></section>';
   }
   function viewHabits() {
     var tk = todayKey(), g = D.habits.goals || {}, keys = [];
@@ -688,20 +722,20 @@
     function metDays(id) { return wkKeys.filter(function (k) { return habitCell(H(id), k).state === 'met'; }).length; }
     function tile(label, value, sub, hl) { return '<div class="tile' + (hl ? ' hl' : '') + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></div>'; }
     var started = tk >= HSTART;
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">✅ Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') + '</section>' +
+    var html = '<div class="view">' + pageHead('✅', 'Habits', 'Small things, every day.') + habitsTabs('habits') +
       checkinHTML();
     if (!started) {
-      html += '<section><div class="empty-state">🌱 A fresh start on ' + esc(zDate(HSTART)) + '. Tick things off above and the charts fill in from there.</div></section></div>';
+      html += '<section><div class="empty-state">✨ A fresh start on ' + esc(zDate(HSTART)) + '. Tick things off above and the charts fill in from there.</div></section></div>';
     } else {
-      html += '<section><div class="sec-head"><h2>📊 This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
-        tile('⏰ Avg wake-up', tfmt(avg(wkKeys.map(function (k) { return H('wake').val(k, D.habits.days[k]); }))), g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : '') +
-        HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = metDays(h.id); return tile(h.emoji + ' ' + esc(h.name), n + ' / ' + wkKeys.length, 'days this week', wkKeys.length && n === wkKeys.length); }).join('') +
-        '</div></section>' +
+      html += '<section><div class="sec-head"><h2>📊 This week</h2><span class="muted">👆 tap a habit to see its whole record</span></div><div class="tiles">' +
+        '<button type="button" class="tile tbtn' + (HD.sel === 'wake' ? ' sel' : '') + '" data-hsel="wake"><span class="label">⏰ Avg wake-up</span><span class="value">' + tfmt(avg(wkKeys.map(function (k) { return H('wake').val(k, D.habits.days[k]); }))) + '</span><span class="sub">' + (g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : 'this week') + '</span></button>' +
+        hSorted(HABITS.filter(function (h) { return h.id !== 'wake'; })).map(function (h) { var n = metDays(h.id); return '<button type="button" class="tile tbtn' + (wkKeys.length && n === wkKeys.length ? ' hl' : '') + (HD.sel === h.id ? ' sel' : '') + '" data-hsel="' + h.id + '"><span class="label">' + h.emoji + ' ' + esc(h.name) + '</span><span class="value">' + n + ' / ' + wkKeys.length + '</span><span class="sub">this week</span></button>'; }).join('') +
+        '</div></section>' + habitDetailHTML(keys) +
         '<section><div class="sec-head"><h2>' + (last28.length < 28 ? 'Since ' + esc(zDate(HSTART)) : 'The last 4 weeks') + '</h2><span class="muted">tap or hover a square for details</span></div>' +
         '<div class="hgrid-wrap"><table class="hgrid"><thead><tr><th></th>' + last28.map(function (k) { var dd = pd(k); return '<th class="' + (k === tk ? 'today' : '') + (dd.getDay() === 1 ? ' mon' : '') + '" title="' + esc(fmtDate(k)) + '"><span>' + (dd.getDay() === 1 || k === last28[0] ? (dd.getMonth() + 1) + '/' + dd.getDate() : '') + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
         HGROUPS.map(function (G) {
-          return '<tr class="hgroup"><th colspan="' + (last28.length + 1) + '">' + G[1] + ' ' + G[2] + '</th></tr>' + HABITS.filter(function (h) { return h.group === G[0]; }).map(function (h) {
-            return '<tr><th scope="row"><span class="hn">' + h.emoji + ' ' + esc(h.name) + '</span><span class="hg">' + esc(h.goal(g)) + '</span></th>' + last28.map(function (k) {
+          return '<tr class="hgroup"><th colspan="' + (last28.length + 1) + '">' + G[1] + ' ' + G[2] + '</th></tr>' + hSorted(HABITS.filter(function (h) { return h.group === G[0]; })).map(function (h) {
+            return '<tr><th scope="row"><button type="button" class="hn" data-hsel="' + h.id + '">' + h.emoji + ' ' + esc(h.name) + '</button><span class="hg">' + esc(h.goal(g)) + '</span></th>' + last28.map(function (k) {
               var c = habitCell(h, k), lab = h.name + ' · ' + fmtDate(k) + ': ' + c.text;
               return '<td><span class="hc ' + c.state + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '" tabindex="0"></span></td>';
             }).join('') + '</tr>';
@@ -715,6 +749,10 @@
     app.innerHTML = html;
     if (canEdit()) bindCheckin(app, function () { var y = window.scrollY; viewHabits(); window.scrollTo(0, y); });
     if (!started) return;
+    app.querySelectorAll('[data-hsel]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-hsel'); HD.sel = HD.sel === id ? null : id; viewHabits(); var d = document.getElementById('hdetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    var hc = document.getElementById('hd-chart');
+    if (hc && HD.sel === 'wake') timeChart(hc, keys.slice(-56), [{ name: 'Woke up', color: '#111', get: function (k) { return H('wake').val(k, D.habits.days[k]); }, goal: g.wake ? tmin(g.wake) : null }], { label: 'Wake-up times' });
+    if (hc && HD.sel === 'fast') barChart(hc, keys.slice(-56).map(function (k) { var v = mealFast(k), dd = pd(k); return { label: (dd.getMonth() + 1) + '/' + dd.getDate(), value: v == null ? 0 : v * 60, tip: fmtDate(k) + ': ' + (v == null ? 'no record' : v + 'h') }; }), { goal: (g.fastHours || 14) * 60, label: 'Fasting hours' });
     var gw = app.querySelector('.hgrid-wrap'); if (gw) gw.scrollLeft = gw.scrollWidth;
     timeChart(document.getElementById('h-morning'), last28, [
       { name: 'Woke up', color: '#111', get: function (k) { return H('wake').val(k, D.habits.days[k]); }, goal: g.wake ? tmin(g.wake) : null }
@@ -769,10 +807,9 @@
     }); });
   }
   function masteryHTML(w) {
-    if (w.status === 'got it') return '<span class="mastery done" title="Got it">★ Got it</span>';
-    var n = Math.min(MASTERY, w.streak || 0), dots = '';
-    for (var i = 0; i < MASTERY; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
-    return '<span class="mastery" title="' + n + ' of ' + MASTERY + ' quiz answers right in a row">' + dots + '</span>';
+    var n = Math.min(MASTERY, w.streak || 0);
+    if (w.status === 'got it' || !n) return '';
+    return '<span class="mastery" title="Quiz answers right in a row">✅ ' + n + '/' + MASTERY + ' in a row</span>';
   }
   var W = { mode: 'list', cat: '', sub: '', status: '', mine: '', q: '', idx: 0, flip: false, quiz: null };
   function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
@@ -850,7 +887,7 @@
     var wk = all.filter(function (w) { return w.date && w.date >= key(addDays(new Date(), -6)); }).length;
     var got = cnt['got it'] || 0;
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>'; }
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">🔤 Words</span><h1>My word book.</h1>' +
+    var html = '<div class="view">' + pageHead('🔤', 'Words') + '<section>' +
       '<div class="tiles">' +
       '<div class="tile"><span class="label">Words in the bank</span><span class="value">' + all.length + '</span><span class="sub">' + (D.wordsLive ? 'live from my Vocabulary Bank' : 'from my Vocabulary Bank') + '</span></div>' +
       '<div class="tile"><span class="label">Added this week</span><span class="value">' + wk + '</span><span class="sub">last 7 days</span></div>' +
@@ -890,12 +927,12 @@
       '<h2 class="w-word">' + esc(w.word) + '</h2>' +
       (w.ko ? '<div class="wf wf-ko"><span class="wf-lab">🇰🇷 뜻</span><div class="wf-v"><strong>' + esc(w.ko) + '</strong></div></div>' : '') +
       (w.en ? '<div class="wf wf-en"><span class="wf-lab">📖 Meaning</span><div class="wf-v">' + esc(w.en) + '</div></div>' : '') +
-      (w.usage ? '<div class="wf wf-usage"><span class="wf-lab">🧩 How it\'s used</span><div class="wf-v">' + esc(w.usage) + '</div></div>' : '') +
+      (w.usage ? '<div class="wf wf-usage"><span class="wf-lab">🧩 Patterns</span><div class="wf-v">' + usageHTML(w.usage) + '</div></div>' : '') +
       (w.ety ? '<div class="wf wf-ety"><span class="wf-lab">🔎 Roots</span><div class="wf-v">' + esc(w.ety) + '</div></div>' : '') +
       '<div class="pg-foot">' + masteryHTML(w) + (statusPicker(w) || '<span class="pill ' + (w.status === 'shaky' ? '' : 'soft') + '">' + esc(w.status) + '</span>') + (w.record ? '<span class="muted pg-rec">quiz ' + esc(w.record) + ' right</span>' : '') + '</div></div>';
     var right = '<div class="page right">' + (w.tip ? '<div class="wf wf-tip"><span class="wf-lab">💡 Memory tip</span><div class="wf-v">' + esc(w.tip) + '</div></div>' : '') +
       (w.text ? '<div class="wf wf-text"><span class="wf-lab">📍 Where I met it</span><div class="wf-v"><blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '') + '</div></div>' : '') +
-      (w.ex && w.ex.length ? '<div class="wf wf-ex"><span class="wf-lab">💬 Examples</span><div class="wf-v"><ol class="w-ex">' + w.ex.map(function (x) { var re = blankRe(w.word); return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol></div></div>' : '') + '</div>';
+      (w.ex && w.ex.length ? '<div class="wf wf-ex"><span class="wf-lab">' + (w.ex.length === 1 ? '💬 Example' : '💬 Examples') + '</span><div class="wf-v">' + exHTML(w) + '</div></div>' : '') + '</div>';
     return left + right;
   }
   function drawWordBody(set) {
@@ -956,7 +993,16 @@
     }
   }
   // ---------- word list (study by category, choose what to show) ----------
-  var LIST_FIELDS = [['ko', 'Korean'], ['en', 'English'], ['usage', 'How it\'s used'], ['ex', 'Examples'], ['tip', 'Memory tip'], ['ety', 'Roots'], ['text', 'Where I met it']];
+  function exHTML(w) {
+    var re = blankRe(w.word), f = function (x) { return re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x); };
+    if (!w.ex || !w.ex.length) return '';
+    return w.ex.length === 1 ? '<p class="w-ex1">' + f(w.ex[0]) + '</p>' : '<ol class="w-ex">' + w.ex.map(function (x) { return '<li>' + f(x) + '</li>'; }).join('') + '</ol>';
+  }
+  function usageHTML(u) {
+    var parts = String(u || '').split(/\n|;\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+    return '<ul class="w-use">' + parts.map(function (x) { var m = /^(.*?)\s+(?:=|→|—)\s+(.*)$/.exec(x); return '<li>' + (m ? '<span class="wu-p">' + esc(m[1]) + '</span><span class="wu-k">' + esc(m[2]) + '</span>' : '<span class="wu-p">' + esc(x) + '</span>') + '</li>'; }).join('') + '</ul>';
+  }
+  var LIST_FIELDS = [['ko', 'Korean'], ['en', 'English'], ['usage', 'Patterns'], ['ex', 'Examples'], ['tip', 'Memory tip'], ['ety', 'Roots'], ['text', 'Where I met it']];
   function listShow() { var d = { ko: true, en: false, usage: false, ex: false, tip: false, ety: false, text: false }; return Object.assign(d, lsGet('wordlistshow', {})); }
   var listOpen = {};
   function drawWordList(box, set) {
@@ -970,20 +1016,20 @@
       function box(cls, lab, inner) { return '<div class="wf wf-' + cls + '"><span class="wf-lab">' + lab + '</span><div class="wf-v">' + inner + '</div></div>'; }
       if (k === 'ko') return w.ko ? box('ko', '🇰🇷 뜻', '<strong>' + esc(w.ko) + '</strong>') : '';
       if (k === 'en') return w.en ? box('en', '📖 Meaning', esc(w.en)) : '';
-      if (k === 'usage') return w.usage ? box('usage', '🧩 How it\'s used', esc(w.usage)) : '';
+      if (k === 'usage') return w.usage ? box('usage', '🧩 Patterns', usageHTML(w.usage)) : '';
       if (k === 'ety') return w.ety ? box('ety', '🔎 Roots', esc(w.ety)) : '';
       if (k === 'tip') return w.tip ? box('tip', '💡 Memory tip', esc(w.tip)) : '';
       if (k === 'text') return w.text ? box('text', '📍 Where I met it', '<blockquote>' + esc(w.text) + '</blockquote>' + (w.source ? '<span class="muted w-src">' + esc(w.source) + '</span>' : '')) : '';
-      if (k === 'ex') return w.ex && w.ex.length ? box('ex', '💬 Examples', '<ol class="w-ex">' + w.ex.map(function (x) { return '<li>' + (re ? esc(x).replace(re, function (m) { return '<mark>' + m + '</mark>'; }) : esc(x)) + '</li>'; }).join('') + '</ol>') : '';
+      if (k === 'ex') return w.ex && w.ex.length ? box('ex', w.ex.length === 1 ? '💬 Example' : '💬 Examples', exHTML(w)) : '';
       return '';
     }
     var lastCat = '';
     var body = order.map(function (g) {
       var parts = g.split('\u0001'), cat = parts[0], sub = parts[1], head = '';
       if (cat !== lastCat) { head = '<h2 class="wl-cat">' + esc(cat) + '</h2>'; lastCat = cat; }
-      return head + '<div class="wgroup"><h3>' + esc(sub || cat) + ' <span class="muted wl-n">' + groups[g].length + '</span></h3><div class="wl-items">' + groups[g].map(function (w) {
+      return head + '<div class="wgroup"><h3>' + esc(sub || cat) + ' <span class="muted wl-n">' + groups[g].length + '</span></h3><div class="wl-items' + (anyOn ? '' : ' compact') + '">' + groups[g].map(function (w) {
         var open = !!listOpen[w.word], fields = LIST_FIELDS.filter(function (f) { return show[f[0]] || open; }).map(function (f) { return field(w, f[0]); }).join('');
-        return '<article class="wl-item' + (open ? ' open' : '') + (fields ? ' has-body' : '') + '"><div class="wl-head"><button type="button" class="wl-word" data-wlpeek="' + esc(w.word) + '" title="' + (open ? 'Hide details' : 'Show everything for this word') + '">' + esc(w.word) + '</button><div class="wl-meta">' + masteryHTML(w) + (statusPicker(w) || (w.status === 'shaky' ? '<span class="pill">shaky</span>' : '')) + '</div><button type="button" class="linkbtn wl-open" data-wopen="' + esc(w.word) + '">📒 book</button></div>' + (fields ? '<div class="wl-body">' + fields + '</div>' : '') + '</article>';
+        return '<article class="wl-item' + (open ? ' open' : '') + (fields ? ' has-body' : '') + '"><div class="wl-head"><button type="button" class="wl-word" data-wlpeek="' + esc(w.word) + '" title="' + (open ? 'Hide details' : 'Show everything for this word') + '">' + esc(w.word) + '</button>' + (masteryHTML(w) ? '<div class="wl-meta">' + masteryHTML(w) + '</div>' : '') + '<button type="button" class="linkbtn wl-open" data-wopen="' + esc(w.word) + '">📒 open in book</button></div>' + (fields ? '<div class="wl-body">' + fields + '</div>' : '') + '<div class="wl-st">' + statusPicker(w) + '</div></article>';
       }).join('') + '</div></div>';
     }).join('');
     box.innerHTML = '<div class="wl-tools"><span class="w-lab">Show</span><div class="wl-toggles">' + LIST_FIELDS.map(function (f) { return '<button type="button" class="wl-tg" data-wltg="' + f[0] + '" aria-pressed="' + !!show[f[0]] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
@@ -1092,6 +1138,15 @@
   var LIB = { tab: 'all', sort: 'last', dir: -1, status: 'all', q: '', field: '', month: null, day: null };
   var ZSTATUS = { reading: 'Reading', done: 'Done', 'to-read': 'To read' };
   var ZTYPE = { journalArticle: 'Article', book: 'Book', bookSection: 'Chapter', encyclopediaArticle: 'Encyclopedia', thesis: 'Thesis', report: 'Report', webpage: 'Web' };
+  var FCOL = {
+    'Epistemology': ['#dbeafe', '#1d4ed8', '🔍'], 'Philosophy of language': ['#ede9fe', '#6d28d9', '💬'], 'Ethics': ['#dcfce7', '#15803d', '⚖️'],
+    'Political philosophy': ['#fee2e2', '#b91c1c', '🏛️'], 'Philosophy of law': ['#e0e7ff', '#3730a3', '📜'], 'Feminist philosophy': ['#fce7f3', '#be185d', '♀️'],
+    'Philosophy of mind': ['#cffafe', '#0e7490', '🧠'], 'Metaphysics': ['#f3e8ff', '#7e22ce', '🌌'], 'Psychoanalysis': ['#ffedd5', '#c2410c', '🛋️'],
+    'Post-structuralism': ['#fef9c3', '#a16207', '🌀'], 'Critical theory': ['#e7e5e4', '#44403c', '🔦'], 'Philosophy of education': ['#d1fae5', '#047857', '🍎'], 'Unsorted': ['#f4f4f5', '#52525b', '📄']
+  };
+  function fc(f) { return FCOL[f] || FCOL.Unsorted; }
+  function fChip(f, btn) { var c = fc(f), st = ' style="background:' + c[0] + ';color:' + c[1] + '"'; return btn ? '<button type="button" class="fchip"' + st + ' data-zf="' + esc(f) + '">' + c[2] + ' ' + esc(f) + '</button>' : '<span class="fchip"' + st + '>' + c[2] + ' ' + esc(f) + '</span>'; }
+  function zShort(t) { var w = String(t || '').split(/[:?.]/)[0].split(/\s+/); return w.slice(0, 4).join(' ') + (w.length > 4 ? '…' : ''); }
   function zItems() { return (D.zot && D.zot.items) || []; }
   function zAuthorShort(a) { var p = String(a || '').split('; ').filter(Boolean); if (!p.length) return ''; var f = p[0].split(',')[0]; return p.length > 2 ? f + ' et al.' : p.length === 2 ? f + ' & ' + p[1].split(',')[0] : f; }
   function zF(x) { return x.fields || []; }
@@ -1114,7 +1169,7 @@
     function th(k, label) { var on = LIB.sort === k; return '<th scope="col"><button type="button" data-zs="' + k + '" aria-sort="' + (on ? (LIB.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + label + (on ? (LIB.dir > 0 ? ' ↑' : ' ↓') : '') + '</button></th>'; }
     return '<div class="tscroll"><table class="ztable"><thead><tr>' + th('title', 'Title') + th('author', 'Author') + th('year', 'Year') + '<th scope="col">Field</th>' + th('last', 'Last read') + '<th scope="col" class="r">Highlights</th></tr></thead><tbody>' +
       list.map(function (x) {
-        return '<tr class="s-' + esc(x.status) + '"><td>' + zTitleCell(x) + '</td><td>' + esc(zAuthorShort(x.authors)) + '</td><td class="num">' + esc(x.year || '–') + '</td><td>' + zF(x).map(function (c) { return '<button type="button" class="pill soft" data-zf="' + esc(c) + '">' + esc(c) + '</button>'; }).join(' ') + '</td><td class="num">' + (x.last ? esc(zDate(x.last)) : '–') + '</td><td class="num r">' + (x.n || '–') + '</td></tr>';
+        return '<tr class="s-' + esc(x.status) + '"><td>' + zTitleCell(x) + '</td><td>' + esc(zAuthorShort(x.authors)) + '</td><td class="num">' + esc(x.year || '–') + '</td><td><span class="zfc">' + zF(x).map(function (c) { return fChip(c, true); }).join('') + '</span></td><td class="num">' + (x.last ? esc(zDate(x.last)) : '–') + '</td><td class="num r">' + (x.n || '–') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function viewLibrary() {
@@ -1128,8 +1183,7 @@
     var fields = {}; all.forEach(function (x) { (zF(x).length ? zF(x) : ['Unsorted']).forEach(function (c) { (fields[c] = fields[c] || []).push(x); }); });
     var ford = (D.zot && D.zot.fieldOrder) || []; var fnames = Object.keys(fields).sort(function (a, b) { if (a === 'Unsorted') return 1; if (b === 'Unsorted') return -1; var i = ford.indexOf(a), j = ford.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
     var counts = { reading: 0, done: 0, 'to-read': 0 }; all.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">📚 Library</span><h1>What I\'ve read, and where it lives.</h1>' +
-      '<p class="muted">' + all.length + ' items from my Zotero library' + (D.zot && D.zot.updated ? ' · synced ' + esc(zDate(D.zot.updated)) : '') + '. Fields follow the usual subfields of philosophy. "Last read" is the last day I highlighted it.</p></section>';
+    var html = '<div class="view">' + pageHead('📚', 'Library');
     if (!all.length) {
       app.innerHTML = html + '<div class="empty-state">The Zotero library hasn\'t synced yet.</div></div>'; return;
     }
@@ -1145,13 +1199,15 @@
     for (var dn = 1; dn <= nd; dn++) {
       var k = LIB.month + '-' + (dn < 10 ? '0' : '') + dn, its = byDay[k] || [];
       cells += '<button type="button" class="rc-day' + (its.length ? ' has' : '') + (k === LIB.day ? ' sel' : '') + (k === todayKey() ? ' today' : '') + '" data-rd="' + k + '"' + (its.length ? '' : ' disabled') + ' aria-label="' + esc(zDate(k) + ': ' + (its.length ? its.length + ' read' : 'nothing read')) + '"><span class="rc-n">' + dn + '</span>' +
-        its.slice(0, 2).map(function (x) { return '<span class="rc-t">' + esc(zAuthorShort(x.authors) || x.title) + '</span>'; }).join('') + (its.length > 2 ? '<span class="rc-more">+' + (its.length - 2) + '</span>' : '') + '</button>';
+        its.slice(0, 3).map(function (x) { var c = fc(zF(x)[0] || 'Unsorted'); return '<span class="rc-t" style="background:' + c[0] + ';color:' + c[1] + ';border-left-color:' + c[1] + '" title="' + esc(x.title) + '">' + esc(zShort(x.title)) + '</span>'; }).join('') + (its.length > 3 ? '<span class="rc-more">+' + (its.length - 3) + ' more</span>' : '') + '</button>';
     }
     var sel = LIB.day ? byDay[LIB.day] || [] : [];
-    html += '<section><div class="sec-head"><h2>📅 Reading calendar</h2><span class="muted">' + Object.keys(mItems).length + ' read on ' + mDays.length + ' day' + (mDays.length === 1 ? '' : 's') + ' this month</span></div>' +
+    var used = {}; Object.keys(mItems).forEach(function (kk) { var it = all.find(function (x) { return x.key === kk; }); if (it) used[zF(it)[0] || 'Unsorted'] = 1; });
+    html += '<section class="rcal"><div class="sec-head"><h2>📅 Reading calendar</h2><span class="muted">' + Object.keys(mItems).length + ' read on ' + mDays.length + ' day' + (mDays.length === 1 ? '' : 's') + ' this month</span></div>' +
       '<div class="rc-nav"><button type="button" class="btn" data-rm="-12" aria-label="Previous year">«</button><button type="button" class="btn" data-rm="-1" aria-label="Previous month">‹</button><h3>' + MONL[mo] + ' ' + y + '</h3><button type="button" class="btn" data-rm="1" aria-label="Next month">›</button><button type="button" class="btn" data-rm="12" aria-label="Next year">»</button><button type="button" class="btn" data-rm="0">This month</button></div>' +
       '<div class="rc">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) { return '<span class="rc-dow">' + w + '</span>'; }).join('') + cells + '</div>' +
-      '<div class="rc-panel" aria-live="polite">' + (LIB.day ? '<span class="kicker">' + esc(zDate(LIB.day)) + '</span>' + sel.map(function (x) { return '<div class="rc-item"><span class="zt">' + esc(x.title) + '</span><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + (zF(x).length ? ' · ' + esc(zF(x).join(', ')) : '') + '</span></div>'; }).join('') : '<span class="muted">Nothing read this month yet.</span>') + '</div></section>';
+      (Object.keys(used).length ? '<div class="rc-legend">' + Object.keys(used).map(function (f) { return fChip(f); }).join('') + '</div>' : '') +
+      '<div class="rc-panel" aria-live="polite">' + (LIB.day ? '<span class="kicker">📖 ' + esc(zDate(LIB.day)) + ' · ' + sel.length + ' item' + (sel.length === 1 ? '' : 's') + '</span>' + sel.map(function (x) { var c = fc(zF(x)[0] || 'Unsorted'); return '<div class="rc-item" style="border-left-color:' + c[1] + '"><span class="zt">' + esc(x.title) + '</span><span class="rc-by">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + (x.n ? ' · ✏️ ' + x.n + ' highlights' : '') + '</span><span class="zfc">' + zF(x).map(function (f) { return fChip(f); }).join('') + '</span></div>'; }).join('') : '<span class="muted">Nothing read this month yet.</span>') + '</div></section>';
     html += '<section><div class="zbar"><div class="filters" role="tablist">' + [['all', '📋 All'], ['fields', '🗂️ By field']].map(function (t) { return '<button type="button" role="tab" data-zt="' + t[0] + '" aria-pressed="' + (LIB.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="zsearch"><span class="sr">Search the library</span><input type="search" id="zq" placeholder="Search title, author, field…" value="' + esc(LIB.q) + '"></label></div>';
     if (LIB.tab === 'all') {
@@ -1159,10 +1215,10 @@
         '<label class="zsort">Sort <select id="zsort">' + [['last', 'Last read'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['year', 'Year']].map(function (o) { return '<option value="' + o[0] + '"' + (LIB.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
         (list.length ? zTable(zSort(list)) : '<div class="empty-state">Nothing matches.</div>');
     } else if (LIB.tab === 'fields') {
-      html += '<div class="filters zfields" role="group" aria-label="Fields">' + fnames.map(function (f) { return '<button type="button" data-zf="' + esc(f) + '" aria-pressed="' + (LIB.field === f) + '">' + esc(f) + ' <span class="num">' + fields[f].length + '</span></button>'; }).join('') + '</div>' +
+      html += '<div class="filters zfields" role="group" aria-label="Fields">' + fnames.map(function (f) { var c = fc(f); return '<button type="button" data-zf="' + esc(f) + '" aria-pressed="' + (LIB.field === f) + '" style="--fb:' + c[0] + ';--ft:' + c[1] + '">' + c[2] + ' ' + esc(f) + ' <span class="num">' + fields[f].length + '</span></button>'; }).join('') + '</div>' +
         fnames.filter(function (f) { return !LIB.field || LIB.field === f; }).map(function (f) {
           var fl = zSort(fields[f].filter(function (x) { return list.indexOf(x) >= 0; }));
-          return fl.length ? '<div class="zfield"><div class="sec-head"><h2>' + esc(f) + '</h2><span class="muted">' + fl.length + '</span></div>' + zTable(fl) + '</div>' : '';
+          return fl.length ? '<div class="zfield"><div class="sec-head"><h2>' + fc(f)[2] + ' ' + esc(f) + '</h2><span class="muted">' + fl.length + '</span></div>' + zTable(fl) + '</div>' : '';
         }).join('');
     }
     app.innerHTML = html + '</section></div>';
@@ -1213,7 +1269,7 @@
   }
   function ownerBar() {
     var bar = document.getElementById('owner-bar');
-    if (!isOwner()) { bar.innerHTML = ''; return; }
+    bar.innerHTML = ''; return;
     var tk = todayKey();
     bar.innerHTML = '<div class="owner-bar"><div class="shell"><strong>Owner mode</strong><a href="' + ghNew('logs', tk + '.md', logTemplate(tk)) + '" target="_blank" rel="noopener">Write today\'s log ↗</a><a href="' + ghNew('posts', tk + '-new-post.md', postTemplate(tk)) + '" target="_blank" rel="noopener">Write a post ↗</a><a href="https://github.com/' + REPO + '/edit/main/data/habits.json" target="_blank" rel="noopener">Edit habits ↗</a><a href="https://github.com/' + REPO + '" target="_blank" rel="noopener">Repository ↗</a><a href="#guest">Leave owner mode</a></div></div>';
   }

@@ -3,9 +3,9 @@
  "vision": "",
  "areas": [
   { "id": "research", "emoji": "🎓", "name": "Research", "why": "PhD, writing, ideas" },
-  { "id": "english", "emoji": "✍️", "name": "English", "why": "reading, writing and speaking like a scholar" },
-  { "id": "family", "emoji": "💞", "name": "With 용규", "why": "our marriage across two countries" },
-  { "id": "health", "emoji": "💪", "name": "Body", "why": "strong, rested, well fed" },
+  { "id": "english", "emoji": "✍🏼", "name": "English", "why": "reading, writing and speaking like a scholar" },
+  { "id": "family", "emoji": "💍", "name": "With 용규", "why": "our marriage across two countries" },
+  { "id": "health", "emoji": "💪🏼", "name": "Body", "why": "strong, rested, well fed" },
   { "id": "life", "emoji": "🌏", "name": "Life & joy", "why": "things worth doing once" }
  ],
  "goals": [
