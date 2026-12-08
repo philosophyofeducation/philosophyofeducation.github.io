@@ -196,52 +196,26 @@
 
   var homeState = { month: null, sel: null };
   function viewHome() {
-    var tk = todayKey(), g = goal();
-    if (!homeState.sel) homeState.sel = key(addDays(pd(tk), -1));
-    if (!homeState.month) homeState.month = tk.slice(0, 7);
-    var life = lifetime(), lg = (D.study.lifetimeGoalHours || 10000) * 60;
-    var mStart = homeState.month + '-01', md = pd(mStart), mEnd = key(new Date(md.getFullYear(), md.getMonth() + 1, 0));
-    var month = sumRange(mStart, mEnd < tk ? mEnd : tk);
-    var wkKeys = []; for (var d = monday(pd(tk)); key(d) <= tk; d = addDays(d, 1)) wkKeys.push(key(d));
-    var hd = function (k) { return D.habits.days[k]; };
-    var wakeAvg = avg(wkKeys.map(function (k) { return H('wake').val(k, hd(k)); }));
-    var sleepAvg = avg(wkKeys.map(function (k) { return H('sleep').val(k, hd(k)); }));
-    var exDays = wkKeys.filter(function (k) { var v = H('exercise').val(k, hd(k)); return v && v.length; }).length;
-    var startAvg = avg(wkKeys.map(function (k) { return H('start').val(k); }));
+    var tk = todayKey();
     var words = D.words || [], got = words.filter(function (w) { return w.status === 'got it'; }).length;
     var wAdded = words.filter(function (w) { return w.date && w.date >= key(addDays(pd(tk), -6)); }).length;
-    var reading = D.library.filter(function (x) { return x.status === 'reading'; }), done = D.library.filter(function (x) { return x.status === 'done'; }).length;
-    var thoughtsN = D.logs.reduce(function (n, l) { return n + l.sections.reduce(function (m, s) { return m + s.thoughts.length; }, 0); }, 0);
+    var zi = zItems(), recent = zi.filter(function (x) { return x.last; }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }).slice(0, 5);
+    var reading = zi.filter(function (x) { return x.status === 'reading'; }).length;
+    var goals = ((D.goals && D.goals.goals) || []).filter(function (g) { return g.status !== 'done'; });
+    function gp(g) { if (g.auto === 'study10k') return Math.min(100, lifetime() / 60 / 10000 * 100); return g.progress == null ? null : +g.progress; }
     function stat(label, value, sub, href, hl) { return '<a class="stat' + (hl ? ' hl' : '') + '" href="' + href + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></a>'; }
     var html = '<div class="view">' +
       '<section class="home-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>I study how <em>words wound</em>, and what education can do about it.</h1></section>' +
-      todayHTML(tk) + (canEdit() ? checkinHTML() : '') +
-      '<section class="home-cal"><div class="hc-cal"><div class="hc-top"><button type="button" class="btn" data-hm="-1" aria-label="Previous month">←</button><h2>' + esc(md.toLocaleString('en-US', { month: 'long', year: 'numeric' })) + '</h2><button type="button" class="btn" data-hm="1" aria-label="Next month"' + (homeState.month >= tk.slice(0, 7) ? ' disabled' : '') + '>→</button></div>' +
-      '<div class="cal big">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('') + calCells(mStart, mEnd, tk) + '</div>' +
-      '<div class="legend hc-legend"><span><i style="background:#e1ad01"></i>5h+ studied</span><span><i style="background:#8f8f8f"></i>some study</span><span><i class="dotk"></i>wrote a thought</span><span>Click a day to see it</span></div></div>' +
-      '<aside class="hc-day" id="hc-day" aria-live="polite"></aside></section>' +
-      '<section class="two"><div><div class="sec-head"><h2>The last 30 days</h2><a class="more" href="#studylog">Study Log →</a></div><div class="chart" id="home-chart"></div></div>' +
-      '<div><div class="sec-head"><h2>' + esc(md.toLocaleString('en-US', { month: 'long' })) + ' by subject</h2></div>' + breakdownHTML(month.by || {}) + '</div></section>' +
+      '<section><div class="sec-head"><h2>Recently read</h2><a class="more" href="#library">Library →</a></div>' +
+      (recent.length ? '<div class="post-list">' + recent.map(function (x) { var nid = zNotes(x); return '<a class="post-item" href="' + (nid ? '#book-' + esc(nid) : '#library') + '"><span class="muted">' + esc(fmtDate(x.last)) + '</span><div><h3>' + esc(x.title) + '</h3><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + '</span></div></a>'; }).join('') + '</div>' : '<div class="empty-state">Nothing synced from Zotero yet.</div>') + '</section>' +
+      '<section><div class="sec-head"><h2>Goals</h2><a class="more" href="#goals">All goals →</a></div>' +
+      (goals.length ? '<ul class="gl-list">' + goals.slice(0, 4).map(function (g) { var p = gp(g); return '<li class="gl-item"><div class="gl-top"><span class="kicker">' + esc(g.area || 'Goal') + (g.by ? ' · by ' + esc(g.by) : '') + '</span></div><h3>' + esc(g.title) + '</h3>' + (p != null ? '<div class="gl-bar"><span style="width:' + p.toFixed(1) + '%"></span></div><span class="gl-pct">' + p.toFixed(p < 10 ? 2 : 0) + '%</span>' : '') + '</li>'; }).join('') + '</ul>' : '<div class="empty-state">No goals yet.</div>') + '</section>' +
       '<section><div class="sec-head"><h2>At a glance</h2></div><div class="stats">' +
-      stat('Study · ' + esc(md.toLocaleString('en-US', { month: 'long' })), hm(month.total), month.met + ' days at 5h+', '#studylog') +
-      stat('5h streak', streak() + (streak() === 1 ? ' day' : ' days'), 'in a row', '#studylog') +
-      stat('Toward 10,000 hours', (life / 60).toFixed(1) + 'h', (life / lg * 100).toFixed(2) + '% of my PhD goal', '#studylog', true) +
-      stat('Avg wake-up', tfmt(wakeAvg), 'this week · sleep ' + (sleepAvg == null ? '–' : sleepAvg.toFixed(1) + 'h'), '#habits') +
-      stat('Avg study start', tfmt(startAvg), 'this week', '#habits') +
-      stat('Exercise', exDays + ' / ' + ((D.habits.goals || {}).exerciseDaysPerWeek || 4), 'days this week', '#habits') +
+      stat('Reading now', reading, zi.length + ' in my library', '#library') +
       stat('★ Words I\'ve got', got + ' / ' + words.length, wAdded + ' added this week', '#words', true) +
-      stat('Reading now', reading.length, done + ' finished', '#library') +
-      stat('Thoughts', thoughtsN, 'in my own words', '#studylog') +
-      '</div></section>' +
-      '<section><div class="sec-head"><h2>Reading now</h2><a class="more" href="#library">Library →</a></div>' +
-      (reading.length ? '<div class="post-list">' + reading.slice(0, 4).map(function (b) { return '<a class="post-item" href="#book-' + esc(b.id) + '"><span class="muted">' + esc(b.author.split(',')[0]) + '</span><h3>' + esc(b.title) + '</h3></a>'; }).join('') + '</div>' : '<div class="empty-state">Nothing on the desk.</div>') + '</section></div>';
+      stat('Habits & study time', '→', 'wake-up, sleep, exercise, YPT hours', '#habits') +
+      '</div></section></div>';
     app.innerHTML = html;
-    if (canEdit()) { var rd = function () { var y = window.scrollY; viewHome(); window.scrollTo(0, y); }; bindCheckin(app, rd); bindToday(rd); }
-    app.querySelectorAll('[data-hm]').forEach(function (bt) { bt.addEventListener('click', function () { var dd = pd(homeState.month + '-01'); dd.setMonth(dd.getMonth() + (+bt.getAttribute('data-hm'))); homeState.month = key(dd).slice(0, 7); viewHome(); }); });
-    app.querySelectorAll('.cal.big [data-k]').forEach(function (bt) { bt.addEventListener('click', function () { homeState.sel = bt.getAttribute('data-k'); app.querySelectorAll('.cal.big [data-k]').forEach(function (x) { x.classList.toggle('sel', x === bt); x.setAttribute('aria-pressed', x === bt); }); drawDayPanel(homeState.sel); }); });
-    drawDayPanel(homeState.sel);
-    var items = []; for (var i = 29; i >= 0; i--) { (function (k) { var d = pd(k); items.push({ label: (d.getMonth() + 1) + '/' + d.getDate(), value: dayMin(k), tip: fmtDate(k) + ': ' + hm(dayMin(k)), onClick: function () { homeState.sel = k; homeState.month = k.slice(0, 7); viewHome(); } }); })(key(addDays(pd(tk), -i))); }
-    barChart(document.getElementById('home-chart'), items, { goal: goal(), label: 'Study hours, last 30 days' });
   }
   function wordsToday(tk) { return (D.words || []).some(function (w) { return w.last === tk; }); }
   function todayHTML(tk) {
@@ -321,7 +295,7 @@
     var sum = sumRange(start, effEnd < start ? start : effEnd);
     var canPrev = start > first, canNext = end < tk;
     var owner = isOwner();
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Study Log</span><h1>Hours, and what I did with them.</h1>' + subNav('overview') + '</section>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits · Study time</span><h1>Hours, and what I did with them.</h1>' + habitsTabs('studylog') + subNav('overview') + '</section>' +
       '<section style="display:grid;gap:20px"><div class="period"><div class="seg" role="group" aria-label="Period">' +
       ['month', 'week', 'day', 'year'].map(function (m) { return '<button type="button" data-mode="' + m + '" aria-pressed="' + (m === mode) + '">' + m.charAt(0).toUpperCase() + m.slice(1) + '</button>'; }).join('') +
       '</div><div class="stepper"><button type="button" id="prev" aria-label="Previous" ' + (canPrev ? '' : 'disabled') + '>←</button><span class="label">' + esc(label) + '</span><button type="button" id="next" aria-label="Next" ' + (canNext ? '' : 'disabled') + '>→</button><button type="button" class="btn" id="jump-today" style="width:auto;height:34px;padding:0 12px">Today</button></div></div>';
@@ -445,28 +419,6 @@
   var STATUS = { reading: 'Reading', done: 'Done', 'to-read': 'To read' };
   var libFilter = 'all';
   function spineHeight(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 997; return 250 + (h % 5) * 12; }
-  function viewLibrary() {
-    var items = D.library.filter(function (b) { return libFilter === 'all' || b.status === libFilter; });
-    var books = items.filter(function (b) { return b.kind === 'book'; }), papers = items.filter(function (b) { return b.kind !== 'book'; });
-    var counts = { reading: 0, done: 0, 'to-read': 0 }; D.library.forEach(function (b) { counts[b.status] = (counts[b.status] || 0) + 1; });
-    app.innerHTML = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Library</span><h1>What I\'m reading.</h1>' +
-      '<div class="filters" role="group" aria-label="Filter by status">' + ['all', 'reading', 'done', 'to-read'].map(function (f) { return '<button type="button" data-lf="' + f + '" aria-pressed="' + (f === libFilter) + '">' + (f === 'all' ? 'All' : STATUS[f]) + ' <span class="num">' + (f === 'all' ? D.library.length : (counts[f] || 0)) + '</span></button>'; }).join('') + '</div>' +
-      '<div class="legend"><span><i style="background:#e1ad01"></i>Reading</span><span><i style="background:#111"></i>Done</span><span><i style="background:#fff;border:1px solid #111"></i>To read</span></div></section>' +
-      '<section><div class="sec-head"><h2>Books</h2><span class="muted">' + books.length + '</span></div>' +
-      (books.length ? '<div class="shelf">' + books.map(function (b) {
-        var who = b.author.split(',')[0].split(' (')[0];
-        return '<a class="book s-' + b.status + '" href="#book-' + esc(b.id) + '" style="--h:' + spineHeight(b.title) + 'px" aria-label="' + esc(b.title + ' by ' + b.author + ', ' + STATUS[b.status]) + '">' +
-          '<span class="spine" aria-hidden="true"><span class="t">' + esc(b.title) + '</span><span class="a">' + esc(who) + '</span></span>' +
-          '<span class="cover" aria-hidden="true"><span class="c-top"><span>' + esc(STATUS[b.status]) + '</span><span>' + esc(b.year || '') + '</span></span>' +
-          '<span class="c-title">' + esc(b.title) + '</span>' + (b.subtitle ? '<span class="c-sub">' + esc(b.subtitle) + '</span>' : '') +
-          '<span class="c-rule"></span><span class="c-author">' + esc(b.author) + '</span>' + (b.venue ? '<span class="c-pub">' + esc(b.venue) + '</span>' : '') + '</span></a>';
-      }).join('') + '</div>' : '<div class="empty-state">No books here.</div>') + '</section>' +
-      '<section><div class="sec-head"><h2>Papers &amp; chapters</h2><span class="muted">' + papers.length + '</span></div>' +
-      (papers.length ? '<div class="papers">' + papers.map(function (b) {
-        return '<a class="paper s-' + b.status + '" href="#book-' + esc(b.id) + '"><span class="band"><span>' + esc(b.year) + ' · ' + esc(KIND[b.kind] || '') + '</span><span>' + STATUS[b.status] + '</span></span><span class="pt">' + esc(b.title) + '</span><span class="pa">' + esc(b.author) + '</span><span class="pv">' + esc(b.venue || '') + '</span></a>';
-      }).join('') + '</div>' : '<div class="empty-state">No papers here.</div>') + '</section></div>';
-    app.querySelectorAll('[data-lf]').forEach(function (b) { b.addEventListener('click', function () { libFilter = b.getAttribute('data-lf'); render(); }); });
-  }
   var KIND = { book: 'Book', paper: 'Article', chapter: 'Chapter', entry: 'Encyclopedia' };
   function viewBook(id) {
     var b = D.library.find(function (x) { return x.id === id; });
@@ -673,10 +625,10 @@
     // streak: consecutive recorded days ending today/yesterday where every recorded habit was met
     var owner = isOwner(), any = Object.keys(D.habits.days || {}).length;
     function tile(label, value, sub, hl) { return '<div class="tile' + (hl ? ' hl' : '') + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></div>'; }
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits</span><h1>Small things, every day.</h1>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') +
       '<div class="legend"><span><i style="background:#e1ad01"></i>On target</span><span><i style="background:#fff;border:1.5px solid #111"></i>Recorded, off target</span><span><i style="background:#ececec"></i>No record</span></div>' +
       '</section>' +
-      (canEdit() ? checkinHTML() : '') +
+      todayHTML(tk) + (canEdit() ? checkinHTML() : '') +
       '<section><div class="sec-head"><h2>This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
       tile('Avg wake-up', tfmt(avg(weekVals('wake'))), g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : '') +
       tile('Avg sleep', aSleep == null ? '–' : aSleep.toFixed(1) + 'h', g.sleepHours ? 'goal: ' + g.sleepHours + 'h+' : '') +
@@ -701,7 +653,7 @@
       '<section class="two"><div><div class="sec-head"><h2>Study time</h2><span class="muted">hours a day · mustard = 5h+</span></div><div class="chart" id="h-study"></div></div>' +
       '<div><div class="sec-head"><h2>Fasting</h2><span class="muted">hours between last and first meal</span></div><div class="chart" id="h-fast"></div></div></section>' + mealsHTML(keys) + '</div>';
     app.innerHTML = html;
-    if (canEdit()) bindCheckin(app, function () { var y = window.scrollY; viewHabits(); window.scrollTo(0, y); });
+    if (canEdit()) { var rdh = function () { var y = window.scrollY; viewHabits(); window.scrollTo(0, y); }; bindCheckin(app, rdh); bindToday(rdh); }
     var gw = app.querySelector('.hgrid-wrap'); if (gw) gw.scrollLeft = gw.scrollWidth;
     timeChart(document.getElementById('h-morning'), keys, [
       { name: 'Woke up', color: '#111', get: function (k) { return H('wake').val(k, D.habits.days[k]); }, goal: g.wake ? tmin(g.wake) : null },
@@ -1064,12 +1016,97 @@
     app.innerHTML = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Goals</span><h1>Where I\'m headed.</h1></section>' +
       '<section><div class="sec-head"><h2>Goals</h2><span class="muted">' + goals.filter(function (g) { return g.status !== 'done'; }).length + ' in progress</span></div>' +
       (goals.length ? '<ul class="gl-list">' + goals.map(goalHTML).join('') + '</ul>' : '<div class="empty-state">No goals yet.</div>') + '</section>' +
-      '<section><div class="sec-head"><h2>Bucket list</h2><span class="muted">' + did.length + ' / ' + bucket.length + ' done</span></div>' +
+      '<p><a class="more" href="#bucket">Bucket list →</a></p></div>';
+  }
+
+  // ---------- library (Zotero) ----------
+  var LIB = { tab: 'all', sort: 'last', dir: -1, status: 'all', q: '', field: '' };
+  var ZSTATUS = { reading: 'Reading', done: 'Done', 'to-read': 'To read' };
+  var ZTYPE = { journalArticle: 'Article', book: 'Book', bookSection: 'Chapter', encyclopediaArticle: 'Encyclopedia', thesis: 'Thesis', report: 'Report', webpage: 'Web' };
+  function zItems() { return (D.zot && D.zot.items) || []; }
+  function zAuthorShort(a) { var p = String(a || '').split('; ').filter(Boolean); if (!p.length) return ''; var f = p[0].split(',')[0]; return p.length > 2 ? f + ' et al.' : p.length === 2 ? f + ' & ' + p[1].split(',')[0] : f; }
+  function zRead(x) { return x.last || ''; }
+  function zDate(k) { var d = pd(k); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+  function zNotes(x) { var t = String(x.title || '').toLowerCase().slice(0, 40); var b = D.library.find(function (l) { return String(l.title || '').toLowerCase().slice(0, 40) === t; }); return b ? b.id : null; }
+  function zSort(list) {
+    var s = LIB.sort, d = LIB.dir;
+    function v(x) { return s === 'title' ? String(x.title).toLowerCase().replace(/^(the|a|an) /, '') : s === 'author' ? String(x.authors).toLowerCase() : s === 'year' ? (x.year || '0') : zRead(x) || '0000'; }
+    return list.slice().sort(function (a, b) { var A = v(a), B = v(b); return (A < B ? -1 : A > B ? 1 : 0) * d; });
+  }
+  function zTitleCell(x) {
+    var nid = zNotes(x);
+    return '<span class="zt">' + esc(x.title) + '</span>' + (x.venue ? '<span class="zv">' + esc(x.venue) + '</span>' : '') +
+      '<span class="zl">' + (nid ? '<a class="pill goal" href="#book-' + esc(nid) + '">Reading notes</a>' : '') +
+      (isOwner() ? '<a class="pill soft" href="zotero://select/library/items/' + esc(x.key) + '">Zotero ↗</a>' : '') +
+      (x.link ? '<a class="pill soft" href="' + esc(x.link) + '" target="_blank" rel="noopener">Source ↗</a>' : '') + '</span>';
+  }
+  function zTable(list) {
+    function th(k, label) { var on = LIB.sort === k; return '<th scope="col"><button type="button" data-zs="' + k + '" aria-sort="' + (on ? (LIB.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + label + (on ? (LIB.dir > 0 ? ' ↑' : ' ↓') : '') + '</button></th>'; }
+    return '<div class="tscroll"><table class="ztable"><thead><tr>' + th('title', 'Title') + th('author', 'Author') + th('year', 'Year') + '<th scope="col">Field</th>' + th('last', 'Last read') + '<th scope="col" class="r">Highlights</th></tr></thead><tbody>' +
+      list.map(function (x) {
+        return '<tr class="s-' + esc(x.status) + '"><td>' + zTitleCell(x) + '</td><td>' + esc(zAuthorShort(x.authors)) + '</td><td class="num">' + esc(x.year || '–') + '</td><td>' + (x.collections || []).map(function (c) { return '<button type="button" class="pill soft" data-zf="' + esc(c) + '">' + esc(c) + '</button>'; }).join(' ') + '</td><td class="num">' + (x.last ? esc(zDate(x.last)) : '–') + '</td><td class="num r">' + (x.n || '–') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function viewLibrary() {
+    var all = zItems();
+    var q = LIB.q.toLowerCase();
+    var list = all.filter(function (x) {
+      return (LIB.status === 'all' || x.status === LIB.status) &&
+        (!q || (x.title + ' ' + x.authors + ' ' + (x.collections || []).join(' ') + ' ' + (x.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0);
+    });
+    var recent = all.filter(function (x) { return x.last; }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }).slice(0, 5);
+    var fields = {}; all.forEach(function (x) { (x.collections && x.collections.length ? x.collections : ['Unsorted']).forEach(function (c) { (fields[c] = fields[c] || []).push(x); }); });
+    var fnames = Object.keys(fields).sort(function (a, b) { return a === 'Unsorted' ? 1 : b === 'Unsorted' ? -1 : a.localeCompare(b); });
+    var counts = { reading: 0, done: 0, 'to-read': 0 }; all.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Library</span><h1>What I\'ve read, and where it lives.</h1>' +
+      '<p class="muted">' + all.length + ' items from my Zotero library' + (D.zot && D.zot.updated ? ' · synced ' + esc(zDate(D.zot.updated)) : '') + '. "Last read" is the last day I highlighted it.</p></section>';
+    if (!all.length) {
+      app.innerHTML = html + '<div class="empty-state">The Zotero library hasn\'t synced yet.</div></div>'; return;
+    }
+    html += '<section><div class="sec-head"><h2>Recently read</h2><span class="muted">last 5</span></div><div class="zrecent">' + recent.map(function (x) {
+      var nid = zNotes(x);
+      return '<a class="zcard" href="' + (nid ? '#book-' + esc(nid) : (isOwner() ? 'zotero://select/library/items/' + esc(x.key) : '#library')) + '"><span class="kicker">' + esc(zDate(x.last)) + '</span><span class="zt">' + esc(x.title) + '</span><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + '</span><span class="zc">' + (x.collections || []).slice(0, 2).map(function (c) { return '<span class="pill soft">' + esc(c) + '</span>'; }).join(' ') + '</span></a>';
+    }).join('') + '</div></section>';
+    html += '<section><div class="zbar"><div class="filters" role="tablist">' + [['all', 'All'], ['fields', 'By field'], ['notes', 'Reading notes']].map(function (t) { return '<button type="button" role="tab" data-zt="' + t[0] + '" aria-pressed="' + (LIB.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="zsearch"><span class="sr">Search the library</span><input type="search" id="zq" placeholder="Search title, author, field…" value="' + esc(LIB.q) + '"></label></div>';
+    if (LIB.tab === 'all') {
+      html += '<div class="zbar"><div class="filters" role="group" aria-label="Filter by status">' + ['all', 'reading', 'done', 'to-read'].map(function (f) { return '<button type="button" data-zst="' + f + '" aria-pressed="' + (LIB.status === f) + '">' + (f === 'all' ? 'All' : ZSTATUS[f]) + ' <span class="num">' + (f === 'all' ? all.length : counts[f] || 0) + '</span></button>'; }).join('') + '</div>' +
+        '<label class="zsort">Sort <select id="zsort">' + [['last', 'Last read'], ['title', 'Title A–Z'], ['author', 'Author A–Z'], ['year', 'Year']].map(function (o) { return '<option value="' + o[0] + '"' + (LIB.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+        (list.length ? zTable(zSort(list)) : '<div class="empty-state">Nothing matches.</div>');
+    } else if (LIB.tab === 'fields') {
+      html += '<div class="filters zfields" role="group" aria-label="Fields">' + fnames.map(function (f) { return '<button type="button" data-zf="' + esc(f) + '" aria-pressed="' + (LIB.field === f) + '">' + esc(f) + ' <span class="num">' + fields[f].length + '</span></button>'; }).join('') + '</div>' +
+        fnames.filter(function (f) { return !LIB.field || LIB.field === f; }).map(function (f) {
+          var fl = zSort(fields[f].filter(function (x) { return list.indexOf(x) >= 0; }));
+          return fl.length ? '<div class="zfield"><div class="sec-head"><h2>' + esc(f) + '</h2><span class="muted">' + fl.length + '</span></div>' + zTable(fl) + '</div>' : '';
+        }).join('');
+    } else {
+      LIB.tab = 'notes';
+      html += '<p class="muted" style="margin-bottom:14px">Books and papers I\'ve written up with a reading map.</p><div class="post-list">' + D.library.map(function (b) { return '<a class="post-item" href="#book-' + esc(b.id) + '"><span class="muted">' + esc(String(b.author || '').split(',')[0]) + (b.year ? ' · ' + esc(b.year) : '') + '</span><h3>' + esc(b.title) + '</h3></a>'; }).join('') + '</div>';
+    }
+    app.innerHTML = html + '</section></div>';
+    app.querySelectorAll('[data-zt]').forEach(function (b) { b.addEventListener('click', function () { LIB.tab = b.getAttribute('data-zt'); viewLibrary(); }); });
+    app.querySelectorAll('[data-zst]').forEach(function (b) { b.addEventListener('click', function () { LIB.status = b.getAttribute('data-zst'); viewLibrary(); }); });
+    app.querySelectorAll('[data-zs]').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-zs'); if (LIB.sort === k) LIB.dir = -LIB.dir; else { LIB.sort = k; LIB.dir = k === 'last' || k === 'year' ? -1 : 1; } viewLibrary(); }); });
+    app.querySelectorAll('[data-zf]').forEach(function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-zf'); LIB.tab = 'fields'; LIB.field = LIB.field === f ? '' : f; viewLibrary(); }); });
+    var so = document.getElementById('zsort'); if (so) so.addEventListener('change', function () { LIB.sort = so.value; LIB.dir = LIB.sort === 'last' || LIB.sort === 'year' ? -1 : 1; viewLibrary(); });
+    var zq = document.getElementById('zq'); if (zq) zq.addEventListener('input', function () { LIB.q = zq.value; var p = zq.selectionStart; viewLibrary(); var n = document.getElementById('zq'); n.focus(); n.setSelectionRange(p, p); });
+  }
+
+  // ---------- bucket list ----------
+  function viewBucket() {
+    var bucket = (D.goals && D.goals.bucket) || [];
+    var open = bucket.filter(function (b) { return !b.done; }), did = bucket.filter(function (b) { return b.done; });
+    function bHTML(b) { return '<li class="bk-item' + (b.done ? ' done' : '') + '"><span class="ck" aria-hidden="true">' + (b.done ? '✓' : '') + '</span><span><strong>' + esc(b.title) + '</strong>' + (b.done && b.done !== true ? ' <span class="muted">· ' + esc(b.done) + '</span>' : '') + (b.with ? ' <span class="muted">· with ' + esc(b.with) + '</span>' : '') + (b.note ? '<br><span class="muted">' + esc(b.note) + '</span>' : '') + '</span></li>'; }
+    app.innerHTML = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Bucket list</span><h1>Things I want to do once in my life.</h1></section>' +
+      '<section><div class="sec-head"><h2>The list</h2><span class="muted">' + did.length + ' / ' + bucket.length + ' done</span></div>' +
       (bucket.length ? '<ul class="bk-list">' + open.concat(did).map(bHTML).join('') + '</ul>' : '<div class="empty-state">The list is waiting for its first wish.</div>') + '</section></div>';
+  }
+  function habitsTabs(active) {
+    return '<div class="filters" role="tablist" aria-label="Habits views">' + [['habits', 'Habits'], ['studylog', 'Study time']].map(function (t) { return '<a role="tab" class="ftab" href="#' + t[0] + '" aria-pressed="' + (active === t[0]) + '">' + t[1] + '</a>'; }).join('') + '</div>';
   }
 
   // ---------- router ----------
-  var routes = { home: viewHome, studylog: viewStudyLog, library: viewLibrary, habits: viewHabits, words: viewWords, yongkyu: viewWeek, week: viewWeek, goals: viewGoals };
+  var routes = { home: viewHome, studylog: viewStudyLog, library: viewLibrary, habits: viewHabits, words: viewWords, yongkyu: viewWeek, week: viewWeek, goals: viewGoals, bucket: viewBucket };
   function render() {
     var h = (location.hash || '#home').slice(1);
     if (h === 'owner') { try { localStorage.setItem('owner', '1'); } catch (e) {} location.replace('#home'); return; }
@@ -1084,8 +1121,9 @@
     else if (h.indexOf('post-') === 0 || h === 'blog') { location.replace('#home'); return; }
     else if (routes[h]) { routes[h](); }
     else { section = 'home'; viewHome(); }
-    document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.getAttribute('data-nav') === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    var T = { home: '', studylog: 'Study Log', library: 'Library', words: 'Words', habits: 'Habits', yongkyu: '용규', goals: 'Goals' };
+    var navSec = section === 'studylog' ? 'habits' : section;
+    document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.getAttribute('data-nav') === navSec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var T = { home: '', bucket: 'Bucket list', studylog: 'Study time', library: 'Library', words: 'Words', habits: 'Habits', yongkyu: '용규', goals: 'Goals' };
     document.title = (T[section] ? T[section] + ' · ' : '') + '현진';
     ownerBar();
   }
@@ -1098,9 +1136,9 @@
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
 
   function getJSON(p) { return fetch(p, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); }); }
-  Promise.all([getJSON('data/study.json'), getJSON('logs/index.json').catch(function () { return []; }), getJSON('posts/index.json').catch(function () { return []; }), getJSON('data/library.json').catch(function () { return { items: [] }; }), getJSON('data/habits.json').catch(function () { return { goals: {}, days: {} }; }), getJSON('data/plans.json').catch(function () { return { people: {}, items: [] }; }), getJSON('data/goals.json').catch(function () { return { goals: [], bucket: [] }; }), (WORDS_API ? fetch(WORDS_API, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return { words: j.rows.map(mapApiRow).filter(function (w) { return w.word; }), live: true, habits: j.habits || {}, habitCols: j.habitCols || null }; }).catch(function () { return getJSON('data/words.json'); }) : getJSON('data/words.json')).catch(function () { return { words: [] }; })])
+  Promise.all([getJSON('data/study.json'), getJSON('logs/index.json').catch(function () { return []; }), getJSON('posts/index.json').catch(function () { return []; }), getJSON('data/library.json').catch(function () { return { items: [] }; }), getJSON('data/habits.json').catch(function () { return { goals: {}, days: {} }; }), getJSON('data/plans.json').catch(function () { return { people: {}, items: [] }; }), getJSON('data/goals.json').catch(function () { return { goals: [], bucket: [] }; }), getJSON('data/zotero.json').catch(function () { return { items: [] }; }), (WORDS_API ? fetch(WORDS_API, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return { words: j.rows.map(mapApiRow).filter(function (w) { return w.word; }), live: true, habits: j.habits || {}, habitCols: j.habitCols || null }; }).catch(function () { return getJSON('data/words.json'); }) : getJSON('data/words.json')).catch(function () { return { words: [] }; })])
     .then(function (res) {
-      D.study = res[0]; D.logs = res[1]; D.posts = res[2]; D.library = res[3].items || []; D.habits = res[4]; D.plans = res[5]; D.goals = res[6]; D.words = res[7].words || []; D.wordsLive = !!res[7].live;
+      D.study = res[0]; D.logs = res[1]; D.posts = res[2]; D.library = res[3].items || []; D.habits = res[4]; D.plans = res[5]; D.goals = res[6]; D.zot = res[7]; res.splice(7, 1); D.words = res[7].words || []; D.wordsLive = !!res[7].live;
       D.habitCols = res[7].habitCols || null; var hb = res[7].habits || {}; D.habits.days = D.habits.days || {}; Object.keys(hb).forEach(function (d) { D.habits.days[d] = Object.assign({}, D.habits.days[d] || {}, hb[d]); });
       SUBJ = Object.assign({}, D.study.subjects || {});
       var byName = {}; Object.keys(SUBJ).forEach(function (k) { byName[SUBJ[k].toLowerCase()] = k; byName[k] = k; });

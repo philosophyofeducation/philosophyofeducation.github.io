@@ -1,6 +1,6 @@
 # philosophyofeducation.github.io
 
-Jinny Hyunjin Kim's personal site: study log, thoughts by subject, and blog.
+현진's personal site: library, words, habits and study time, goals, bucket list.
 
 ## How it works
 - `data/study.json` holds study minutes per subject per day, synced from the YPT (열품타) timer.
@@ -36,7 +36,9 @@ Write in Markdown here.
 ```
 
 ## Library
-`data/library.json` lists books (`kind: book`) and papers (`kind: paper`) with `status` reading, done, or to-read. It mirrors the Reading log Google Sheet.
+The Library page reads `data/zotero.json`, built from the **Library** tab of the "Research Brain – Zotero Highlights" sheet (the Apps Script `syncLibrary` fills it from Zotero every night). Each item has title, authors, year, collections (shown as fields), tags, and the first and last day I highlighted it ("Last read"). Status: Zotero tag `done` or `to-read`; otherwise an item with highlights counts as reading.
+
+`data/library.json` keeps the longer reading notes (reading maps, quotes) for some books and papers; they open from the Library's "Reading notes" tab and from a matching row.
 
 ## Syncing study time
 `python3 scripts/ypt_to_study.py <timelines.json>` turns a YPT timeline export into `data/study.json`, mapping old YPT subject names onto the current ones.
