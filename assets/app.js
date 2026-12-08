@@ -252,7 +252,7 @@
     var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>' + esc(G.vision || 'Where I\'m headed.') + '</h1>' +
       '<div class="gh-sum"><span>🎯 ' + gDoneN + ' / ' + goals.length + ' goals</span><span>✅ ' + steps.filter(gDone).length + ' / ' + steps.length + ' steps</span><span>🪣 ' + bDone + ' / ' + bucket.length + ' bucket list</span><span>📚 ' + (lifetime() / 60).toFixed(0) + ' / 10,000 hours</span></div></section>';
     html += '<section><div class="sec-head"><h2>🗺️ My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
-      '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🌱</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
+      '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🐘</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
       '<div class="gm-areas">' + areas.map(function (a) { var s = areaStats(a.id); return '<button type="button" class="gm-area' + (GH.area === a.id ? ' on' : '') + '" data-ga="' + esc(a.id) + '">' + ring(s.pct) + '<span class="gm-e" aria-hidden="true">' + a.emoji + '</span><span class="gm-n">' + esc(a.name) + '</span><span class="gm-w">' + esc(a.why || '') + '</span><span class="gm-p">' + s.g + ' goals · ' + s.b + ' wishes · ' + s.pct.toFixed(0) + '%</span></button>'; }).join('') + '</div></div></section>';
     // goals by horizon
     var gl = goals.filter(inArea);
