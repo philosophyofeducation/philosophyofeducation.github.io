@@ -251,7 +251,7 @@
     // map
     var html = '<div class="view"><section class="gh-head"><span class="kicker">현진 · PhD student, Philosophy of Education</span><h1>' + esc(G.vision || 'Where I\'m headed.') + '</h1>' +
       '<div class="gh-sum"><span>🎯 ' + gDoneN + ' / ' + goals.length + ' goals</span><span>✅ ' + steps.filter(gDone).length + ' / ' + steps.length + ' steps</span><span>🪣 ' + bDone + ' / ' + bucket.length + ' bucket list</span><span>📚 ' + (lifetime() / 60).toFixed(0) + ' / 10,000 hours</span></div></section>';
-    html += '<section><div class="sec-head"><h2>My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
+    html += '<section><div class="sec-head"><h2>🗺️ My map</h2><span class="muted">tap an area to focus on it</span></div><div class="gmap">' +
       '<button type="button" class="gm-core' + (!GH.area ? ' on' : '') + '" data-ga="">' + ring(overall) + '<span class="gm-e" aria-hidden="true">🌱</span><span class="gm-n">현진</span><span class="gm-p">' + overall.toFixed(0) + '% · 2026 → 2032</span></button>' +
       '<div class="gm-areas">' + areas.map(function (a) { var s = areaStats(a.id); return '<button type="button" class="gm-area' + (GH.area === a.id ? ' on' : '') + '" data-ga="' + esc(a.id) + '">' + ring(s.pct) + '<span class="gm-e" aria-hidden="true">' + a.emoji + '</span><span class="gm-n">' + esc(a.name) + '</span><span class="gm-w">' + esc(a.why || '') + '</span><span class="gm-p">' + s.g + ' goals · ' + s.b + ' wishes · ' + s.pct.toFixed(0) + '%</span></button>'; }).join('') + '</div></div></section>';
     // goals by horizon
@@ -361,7 +361,7 @@
     var sum = sumRange(start, effEnd < start ? start : effEnd);
     var canPrev = start > first, canNext = end < tk;
     var owner = isOwner();
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits · Study time</span><h1>Hours, and what I did with them.</h1>' + habitsTabs('studylog') + subNav('overview') + '</section>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">⏱️ Habits · Study time</span><h1>Hours, and what I did with them.</h1>' + habitsTabs('studylog') + subNav('overview') + '</section>' +
       '<section style="display:grid;gap:20px"><div class="period"><div class="seg" role="group" aria-label="Period">' +
       ['month', 'week', 'day', 'year'].map(function (m) { return '<button type="button" data-mode="' + m + '" aria-pressed="' + (m === mode) + '">' + m.charAt(0).toUpperCase() + m.slice(1) + '</button>'; }).join('') +
       '</div><div class="stepper"><button type="button" id="prev" aria-label="Previous" ' + (canPrev ? '' : 'disabled') + '>←</button><span class="label">' + esc(label) + '</span><button type="button" id="next" aria-label="Next" ' + (canNext ? '' : 'disabled') + '>→</button><button type="button" class="btn" id="jump-today" style="width:auto;height:34px;padding:0 12px">Today</button></div></div>';
@@ -370,7 +370,7 @@
       html += '<div class="tiles"><div class="tile ' + (dm >= goal() ? 'hl' : '') + '"><span class="label">Studied</span><span class="value">' + hm(dm) + '</span><div class="bar goal"><span style="width:' + Math.min(100, dm / goal() * 100) + '%"></span></div><span class="sub">' + (dm >= goal() ? '5h goal met' : Math.round(dm / goal() * 100) + '% of the 5h goal') + '</span></div>' +
         '<div class="tile"><span class="label">Subjects</span><span class="value">' + Object.keys(sum.by).length + '</span><span class="sub">touched today</span></div>' +
         '<div class="tile"><span class="label">Thoughts written</span><span class="value">' + (lg ? lg.sections.reduce(function (n, s) { return n + s.thoughts.length; }, 0) : 0) + '</span><span class="sub">in this day\'s log</span></div></div>' +
-        '<div><div class="sec-head"><h2>By subject</h2></div>' + breakdownHTML(sum.by) + '</div><div><div class="sec-head"><h2>Notes</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', start + '.md', logTemplate(start)) + '" target="_blank" rel="noopener">Write this log ↗</a>' : '') + '</div>' +
+        '<div><div class="sec-head"><h2>🧩 By subject</h2></div>' + breakdownHTML(sum.by) + '</div><div><div class="sec-head"><h2>Notes</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', start + '.md', logTemplate(start)) + '" target="_blank" rel="noopener">Write this log ↗</a>' : '') + '</div>' +
         (lg ? '<div class="log-list">' + logHTML(lg) + '</div>' : '<div class="empty-state">No notes for this day yet.</div>') + '</div>';
     } else {
       var avgDays = Math.max(1, sumRange(start, effEnd < start ? start : effEnd).days);
@@ -379,13 +379,13 @@
         '<div class="tile ' + (sum.met ? 'hl' : '') + '"><span class="label">Days at 5h+</span><span class="value">' + sum.met + '</span><span class="sub">goal days</span></div>' +
         '<div class="tile"><span class="label">Days studied</span><span class="value">' + sum.studied + '</span><span class="sub">at least one session</span></div></div>';
       html += '<div id="period-vis"></div><div class="legend"><span><i style="background:#111"></i>Study time</span><span><i style="background:#e1ad01"></i>5-hour goal met</span>' + (mode === 'month' ? '<span><i class="dotk"></i>has notes</span>' : '') + (mode === 'year' ? '' : '<span>Tap a day to open it</span>') + '</div>';
-      html += '<div><div class="sec-head"><h2>By subject</h2></div>' + breakdownHTML(sum.by) + '</div>';
+      html += '<div><div class="sec-head"><h2>🧩 By subject</h2></div>' + breakdownHTML(sum.by) + '</div>';
     }
     html += '</section>';
     // logs in period
     var inRange = D.logs.filter(function (l) { return l.date >= start && l.date <= end; });
     if (mode !== 'day') {
-      html += '<section><div class="sec-head"><h2>Daily notes</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', tk + '.md', logTemplate(tk)) + '" target="_blank" rel="noopener">Write today\'s log ↗</a>' : '') + '</div>' +
+      html += '<section><div class="sec-head"><h2>📒 Daily notes</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', tk + '.md', logTemplate(tk)) + '" target="_blank" rel="noopener">Write today\'s log ↗</a>' : '') + '</div>' +
         (inRange.length ? '<div class="log-list">' + inRange.map(function (l) { return logHTML(l); }).join('') + '</div>' : '<div class="empty-state">No notes in this period.</div>') + '</section>';
     }
     html += '</div>';
@@ -458,11 +458,11 @@
       '<section class="tiles"><div class="tile"><span class="label">Total time</span><span class="value">' + hm(st.minutes) + '</span><span class="sub">all time</span></div>' +
       '<div class="tile"><span class="label">Days studied</span><span class="value">' + st.days + '</span><span class="sub">from the timer</span></div>' +
       '<div class="tile hl"><span class="label">My thoughts</span><span class="value">' + st.thoughts.length + '</span><span class="sub">collected below</span></div></section>' +
-      '<section><div class="sec-head"><h2>Weekly hours</h2><span class="muted">last 8 weeks</span></div><div class="chart" id="subj-chart"></div></section>' +
+      '<section><div class="sec-head"><h2>📈 Weekly hours</h2><span class="muted">last 8 weeks</span></div><div class="chart" id="subj-chart"></div></section>' +
       '<section class="two">' +
-      '<div><div class="sec-head"><h2>What I covered</h2></div>' +
+      '<div><div class="sec-head"><h2>📝 What I covered</h2></div>' +
       (dates.length ? '<div class="log-list">' + dates.map(function (d) { return '<article class="log"><div class="when"><a href="#day-' + esc(d) + '">' + esc(fmtDate(d)) + '</a></div><ul style="margin:0">' + byDate[d].map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></article>'; }).join('') + '</div>' : '<div class="empty-state">Nothing logged yet.</div>') + '</div>' +
-      '<div><div class="sec-head"><h2>My thoughts</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', todayKey() + '.md', logTemplate(todayKey()).replace('Subject name', subjName(slug))) + '" target="_blank" rel="noopener">Add one ↗</a>' : '') + '</div>' +
+      '<div><div class="sec-head"><h2>💭 My thoughts</h2>' + (owner ? '<a class="more" href="' + ghNew('logs', todayKey() + '.md', logTemplate(todayKey()).replace('Subject name', subjName(slug))) + '" target="_blank" rel="noopener">Add one ↗</a>' : '') + '</div>' +
       (st.thoughts.length ? st.thoughts.slice().reverse().map(function (t) { return '<div style="margin-bottom:14px"><a class="pill soft" href="#day-' + esc(t.date) + '">' + esc(fmtDate(t.date)) + '</a><p class="thought">' + esc(t.text) + '</p></div>'; }).join('') : '<div class="empty-state">No thoughts yet. In a daily log, write a line starting with &gt; under this subject.</div>') + '</div>' +
       '</section>' +
       '</div>';
@@ -531,7 +531,7 @@
       main += '<section><div class="sec-head"><h2>Lines I keep</h2></div>' + b.quotes.map(function (q) { return '<blockquote class="kq">“' + esc(q.text) + '”<cite>p. ' + esc(q.page) + '</cite></blockquote>'; }).join('') + '</section>';
     }
     var side = '';
-    side += '<div class="sec-head"><h2>My thoughts</h2></div>' + ((b.mine && b.mine.length) ? b.mine.map(function (t) { return '<p class="thought">' + esc(t) + '</p>'; }).join('') : '<p class="thought empty">My thoughts on this go here.</p>');
+    side += '<div class="sec-head"><h2>💭 My thoughts</h2></div>' + ((b.mine && b.mine.length) ? b.mine.map(function (t) { return '<p class="thought">' + esc(t) + '</p>'; }).join('') : '<p class="thought empty">My thoughts on this go here.</p>');
     if (b.questions && b.questions.length) side += '<h3 class="side-h">Questions I have</h3>' + b.questions.map(function (t) { return '<p class="thought q">' + esc(t) + '</p>'; }).join('');
     if (b.related && b.related.length) side += '<h3 class="side-h">Connections</h3><ul class="side-list">' + b.related.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     if (b.next && b.next.length) side += '<h3 class="side-h">Next</h3><ul class="side-list check">' + b.next.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
@@ -656,8 +656,8 @@
   }
   function mealsHTML(keys) {
     var days = keys.slice().reverse().filter(function (k) { if (k < HSTART) return false; var e = D.habits.days[k]; return e && Array.isArray(e.meals) && e.meals.length; }).slice(0, 7);
-    if (!days.length) return '<section><div class="sec-head"><h2>Meals</h2><span class="muted">what I ate, day by day</span></div><p class="muted">Meal entries start now.</p></section>';
-    return '<section><div class="sec-head"><h2>Meals</h2><span class="muted">the last 7 days with entries</span></div><div class="meals">' + days.map(function (k) {
+    if (!days.length) return '<section><div class="sec-head"><h2>🍽️ Meals</h2><span class="muted">what I ate, day by day</span></div><p class="muted">Meal entries start now.</p></section>';
+    return '<section><div class="sec-head"><h2>🍽️ Meals</h2><span class="muted">the last 7 days with entries</span></div><div class="meals">' + days.map(function (k) {
       var e = D.habits.days[k], f = mealFast(k);
       var ms = e.meals.slice().sort(function (a, b) { return (tmin(a.time) || 0) - (tmin(b.time) || 0); });
       return '<article class="mday"><header><strong>' + esc(fmtDate(k)) + '</strong>' + (f != null ? '<span class="muted">fasted ' + f + 'h</span>' : '') + '</header><ul>' +
@@ -677,7 +677,7 @@
         HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = met(h.id); return '<td class="' + (n >= ks.length ? 'ok' : '') + '">' + n + '/' + ks.length + '</td>'; }).join('') + '</tr>');
     }
     if (!rows.length) return '';
-    return '<section><div class="sec-head"><h2>Week by week</h2><span class="muted">days on target</span></div><div class="wtable-wrap"><table class="wtable"><thead><tr><th></th><th>⏰ Wake</th>' +
+    return '<section><div class="sec-head"><h2>🗓️ Week by week</h2><span class="muted">days on target</span></div><div class="wtable-wrap"><table class="wtable"><thead><tr><th></th><th>⏰ Wake</th>' +
       HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { return '<th>' + h.emoji + ' ' + esc(h.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></section>';
   }
   function viewHabits() {
@@ -688,12 +688,12 @@
     function metDays(id) { return wkKeys.filter(function (k) { return habitCell(H(id), k).state === 'met'; }).length; }
     function tile(label, value, sub, hl) { return '<div class="tile' + (hl ? ' hl' : '') + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></div>'; }
     var started = tk >= HSTART;
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') + '</section>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">✅ Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') + '</section>' +
       checkinHTML();
     if (!started) {
       html += '<section><div class="empty-state">🌱 A fresh start on ' + esc(zDate(HSTART)) + '. Tick things off above and the charts fill in from there.</div></section></div>';
     } else {
-      html += '<section><div class="sec-head"><h2>This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
+      html += '<section><div class="sec-head"><h2>📊 This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
         tile('⏰ Avg wake-up', tfmt(avg(wkKeys.map(function (k) { return H('wake').val(k, D.habits.days[k]); }))), g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : '') +
         HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = metDays(h.id); return tile(h.emoji + ' ' + esc(h.name), n + ' / ' + wkKeys.length, 'days this week', wkKeys.length && n === wkKeys.length); }).join('') +
         '</div></section>' +
@@ -850,14 +850,14 @@
     var wk = all.filter(function (w) { return w.date && w.date >= key(addDays(new Date(), -6)); }).length;
     var got = cnt['got it'] || 0;
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>'; }
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Words</span><h1>My word book.</h1>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">🔤 Words</span><h1>My word book.</h1>' +
       '<div class="tiles">' +
       '<div class="tile"><span class="label">Words in the bank</span><span class="value">' + all.length + '</span><span class="sub">' + (D.wordsLive ? 'live from my Vocabulary Bank' : 'from my Vocabulary Bank') + '</span></div>' +
       '<div class="tile"><span class="label">Added this week</span><span class="value">' + wk + '</span><span class="sub">last 7 days</span></div>' +
       '<div class="tile"><span class="label">🙈 Don\'t know · 🤔 Shaky</span><span class="value">' + (cnt.new || 0) + ' · ' + (cnt.shaky || 0) + '</span><span class="sub">still learning</span></div>' +
       '<div class="tile hl"><span class="label">😎 Got it</span><span class="value">' + got + ' / ' + all.length + '</span><div class="bar goal"><span style="width:' + Math.max(0.5, got / Math.max(1, all.length) * 100).toFixed(1) + '%"></span></div><span class="sub">' + MASTERY + ' quiz answers right in a row</span></div>' +
       '</div></section>' +
-      '<section class="wtools"><div class="seg" role="tablist" aria-label="Mode">' + [['list', 'Word list'], ['book', 'Book'], ['cards', 'Flashcards'], ['quiz', 'Quiz']].map(function (m) { return '<button type="button" role="tab" data-wm="' + m[0] + '" aria-selected="' + (W.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+      '<section class="wtools"><div class="seg" role="tablist" aria-label="Mode">' + [['list', '📋 Word list'], ['book', '📖 Book'], ['cards', '🃏 Flashcards'], ['quiz', '❓ Quiz']].map(function (m) { return '<button type="button" role="tab" data-wm="' + m[0] + '" aria-selected="' + (W.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<div class="wdecks"><span class="kicker">Review decks</span>' + [['new', '🙈', 'Don\'t know'], ['shaky', '🤔', 'Shaky'], ['got it', '😎', 'Got it']].map(function (d) { return '<button type="button" class="wdeck' + (W.loop && W.status === d[0] ? ' on' : '') + '" data-wdeck="' + esc(d[0]) + '"><span class="wd-emo" aria-hidden="true">' + d[1] + '</span><span>' + d[2] + '</span><span class="num">' + (cnt[d[0]] || 0) + '</span></button>'; }).join('') + (W.loop ? '<button type="button" class="linkbtn" data-wdeck="">stop review</button>' : '') + '</div>' +
       '<div class="wfilters">' +
       '<label>Meaning<select data-wf="group">' + opt('', 'All categories', W.sub ? 's:' + W.sub : (W.cat ? 'c:' + W.cat : '')) + catKeys.map(function (c) { var cur = W.sub ? 's:' + W.sub : (W.cat ? 'c:' + W.cat : ''); return '<optgroup label="' + esc(c) + '">' + opt('c:' + c, 'All of ' + c.replace(/^\d+\.\s*/, ''), cur) + Object.keys(cats[c]).sort(function (a, b) { return catNum(a.replace('-', '.')) - catNum(b.replace('-', '.')) || a.localeCompare(b, undefined, { numeric: true }); }).map(function (s) { return opt('s:' + s, s, cur); }).join('') + '</optgroup>'; }).join('') + '</select></label>' +
@@ -879,7 +879,7 @@
   function wordCatsHTML() {
     var by = {}; (D.words || []).forEach(function (w) { var c = w.cat || 'Other'; var o = by[c] = by[c] || { n: 0, got: 0, shaky: 0 }; o.n++; if (w.status === 'got it') o.got++; if (w.status === 'shaky') o.shaky++; });
     var cats = Object.keys(by).sort(function (a, b) { return catNum(a) - catNum(b); }), max = Math.max.apply(null, cats.map(function (c) { return by[c].n; }).concat([1]));
-    return '<section><div class="sec-head"><h2>By meaning</h2><span class="legend"><span><i style="background:#e1ad01"></i>Got it</span><span><i style="background:#8f8f8f"></i>Shaky</span><span><i style="background:#d9d9d9"></i>New</span></span></div><div class="wcats">' + cats.map(function (c) {
+    return '<section><div class="sec-head"><h2>🗂️ By meaning</h2><span class="legend"><span><i style="background:#e1ad01"></i>Got it</span><span><i style="background:#8f8f8f"></i>Shaky</span><span><i style="background:#d9d9d9"></i>New</span></span></div><div class="wcats">' + cats.map(function (c) {
       var o = by[c], nw = o.n - o.got - o.shaky;
       return '<button type="button" class="wcat" data-wcat="' + esc(c) + '"><span class="wc-name">' + esc(c.replace(/^\d+\.\s*/, '')) + '</span><span class="wc-bar" style="width:' + (o.n / max * 100).toFixed(1) + '%"><i style="flex:' + o.got + ';background:#e1ad01"></i><i style="flex:' + o.shaky + ';background:#8f8f8f"></i><i style="flex:' + nw + ';background:#d9d9d9"></i></span><span class="wc-n">' + o.got + ' / ' + o.n + '</span></button>';
     }).join('') + '</div></section>';
@@ -1125,7 +1125,7 @@
     var fields = {}; all.forEach(function (x) { (zF(x).length ? zF(x) : ['Unsorted']).forEach(function (c) { (fields[c] = fields[c] || []).push(x); }); });
     var ford = (D.zot && D.zot.fieldOrder) || []; var fnames = Object.keys(fields).sort(function (a, b) { if (a === 'Unsorted') return 1; if (b === 'Unsorted') return -1; var i = ford.indexOf(a), j = ford.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
     var counts = { reading: 0, done: 0, 'to-read': 0 }; all.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Library</span><h1>What I\'ve read, and where it lives.</h1>' +
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">📚 Library</span><h1>What I\'ve read, and where it lives.</h1>' +
       '<p class="muted">' + all.length + ' items from my Zotero library' + (D.zot && D.zot.updated ? ' · synced ' + esc(zDate(D.zot.updated)) : '') + '. Fields follow the usual subfields of philosophy. "Last read" is the last day I highlighted it.</p></section>';
     if (!all.length) {
       app.innerHTML = html + '<div class="empty-state">The Zotero library hasn\'t synced yet.</div></div>'; return;
@@ -1145,11 +1145,11 @@
         its.slice(0, 2).map(function (x) { return '<span class="rc-t">' + esc(zAuthorShort(x.authors) || x.title) + '</span>'; }).join('') + (its.length > 2 ? '<span class="rc-more">+' + (its.length - 2) + '</span>' : '') + '</button>';
     }
     var sel = LIB.day ? byDay[LIB.day] || [] : [];
-    html += '<section><div class="sec-head"><h2>Reading calendar</h2><span class="muted">' + Object.keys(mItems).length + ' read on ' + mDays.length + ' day' + (mDays.length === 1 ? '' : 's') + ' this month</span></div>' +
+    html += '<section><div class="sec-head"><h2>📅 Reading calendar</h2><span class="muted">' + Object.keys(mItems).length + ' read on ' + mDays.length + ' day' + (mDays.length === 1 ? '' : 's') + ' this month</span></div>' +
       '<div class="rc-nav"><button type="button" class="btn" data-rm="-12" aria-label="Previous year">«</button><button type="button" class="btn" data-rm="-1" aria-label="Previous month">‹</button><h3>' + MONL[mo] + ' ' + y + '</h3><button type="button" class="btn" data-rm="1" aria-label="Next month">›</button><button type="button" class="btn" data-rm="12" aria-label="Next year">»</button><button type="button" class="btn" data-rm="0">This month</button></div>' +
       '<div class="rc">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) { return '<span class="rc-dow">' + w + '</span>'; }).join('') + cells + '</div>' +
       '<div class="rc-panel" aria-live="polite">' + (LIB.day ? '<span class="kicker">' + esc(zDate(LIB.day)) + '</span>' + sel.map(function (x) { return '<div class="rc-item"><span class="zt">' + esc(x.title) + '</span><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + (zF(x).length ? ' · ' + esc(zF(x).join(', ')) : '') + '</span></div>'; }).join('') : '<span class="muted">Nothing read this month yet.</span>') + '</div></section>';
-    html += '<section><div class="zbar"><div class="filters" role="tablist">' + [['all', 'All'], ['fields', 'By field']].map(function (t) { return '<button type="button" role="tab" data-zt="' + t[0] + '" aria-pressed="' + (LIB.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    html += '<section><div class="zbar"><div class="filters" role="tablist">' + [['all', '📋 All'], ['fields', '🗂️ By field']].map(function (t) { return '<button type="button" role="tab" data-zt="' + t[0] + '" aria-pressed="' + (LIB.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="zsearch"><span class="sr">Search the library</span><input type="search" id="zq" placeholder="Search title, author, field…" value="' + esc(LIB.q) + '"></label></div>';
     if (LIB.tab === 'all') {
       html += '<div class="zbar"><div class="filters" role="group" aria-label="Filter by status">' + ['all', 'reading', 'done', 'to-read'].map(function (f) { return '<button type="button" data-zst="' + f + '" aria-pressed="' + (LIB.status === f) + '">' + (f === 'all' ? 'All' : ZSTATUS[f]) + ' <span class="num">' + (f === 'all' ? all.length : counts[f] || 0) + '</span></button>'; }).join('') + '</div>' +
@@ -1183,7 +1183,7 @@
       (bucket.length ? '<ul class="bk-list">' + open.concat(did).map(bHTML).join('') + '</ul>' : '<div class="empty-state">The list is waiting for its first wish.</div>') + '</section></div>';
   }
   function habitsTabs(active) {
-    return '<div class="filters" role="tablist" aria-label="Habits views">' + [['habits', 'Habits'], ['studylog', 'Study time']].map(function (t) { return '<a role="tab" class="ftab" href="#' + t[0] + '" aria-pressed="' + (active === t[0]) + '">' + t[1] + '</a>'; }).join('') + '</div>';
+    return '<div class="filters" role="tablist" aria-label="Habits views">' + [['habits', '✅ Habits'], ['studylog', '⏱️ Study time']].map(function (t) { return '<a role="tab" class="ftab" href="#' + t[0] + '" aria-pressed="' + (active === t[0]) + '">' + t[1] + '</a>'; }).join('') + '</div>';
   }
 
   // ---------- router ----------
