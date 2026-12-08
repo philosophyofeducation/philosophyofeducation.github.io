@@ -32,8 +32,16 @@ def main(path):
         F = json.load(open('data/fields.json'))
     except FileNotFoundError:
         F = {'items': {}, 'order': []}
+    try:
+        R = json.load(open('data/readdays.json'))['items']
+    except FileNotFoundError:
+        R = {}
     for it in items:
         it['fields'] = F['items'].get(it['key'], [])
+        days = sorted(set(R.get(it['key'], [])))
+        if days:
+            it['days'] = days
+            it['first'], it['last'] = days[0], days[-1]
     out = {'fieldOrder': F.get('order', []), 'updated': datetime.date.today().isoformat(), 'source': 'Zotero via the Research Brain sheet', 'items': items}
     json.dump(out, open('data/zotero.json', 'w'), ensure_ascii=False, indent=1)
     print(len(items), 'items')
