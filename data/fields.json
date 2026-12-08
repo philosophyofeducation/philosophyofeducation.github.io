@@ -1,0 +1,31 @@
+{
+ "notes": "Fields (philosophy subfields) for each Zotero item, by Zotero key. Claude assigns these; an item can have more than one. Items not listed show as Unsorted.",
+ "order": ["Epistemology", "Philosophy of language", "Ethics", "Political philosophy", "Philosophy of law", "Feminist philosophy", "Philosophy of mind", "Metaphysics", "Psychoanalysis", "Post-structuralism", "Critical theory", "Philosophy of education"],
+ "items": {
+  "S54SUJ6U": ["Epistemology", "Feminist philosophy"],
+  "CZ38IUAU": ["Philosophy of mind"],
+  "PRSRRWQS": ["Philosophy of mind"],
+  "75G7QK4Z": ["Ethics", "Feminist philosophy"],
+  "QQ6EY25S": ["Ethics", "Feminist philosophy"],
+  "X2RYNYDJ": ["Ethics", "Feminist philosophy"],
+  "99PRTQAY": ["Epistemology", "Political philosophy"],
+  "R28C7YRK": ["Epistemology", "Feminist philosophy"],
+  "BP2Y4Y97": ["Philosophy of language", "Political philosophy"],
+  "QBGXHPNJ": ["Epistemology"],
+  "LHG6ADU8": ["Psychoanalysis"],
+  "BUQ44MJ2": ["Philosophy of education"],
+  "UNFJF6K9": ["Political philosophy"],
+  "CFPPLJ7P": ["Metaphysics"],
+  "GEWZM62D": ["Post-structuralism", "Feminist philosophy"],
+  "WKR6DYVV": ["Feminist philosophy", "Epistemology"],
+  "GDQ88733": ["Ethics", "Philosophy of law"],
+  "VLLEARD4": ["Epistemology", "Philosophy of education"],
+  "6RK7SWUW": ["Epistemology", "Philosophy of education"],
+  "BEGHJUJ2": ["Psychoanalysis"],
+  "2E2ZAHWE": ["Political philosophy"],
+  "XRTP5ZL2": ["Philosophy of education", "Ethics"],
+  "Y7NN3LX3": ["Political philosophy"],
+  "JAYSUGFE": ["Epistemology", "Philosophy of education"],
+  "P6MZ3L8Z": ["Critical theory", "Feminist philosophy"]
+ }
+}

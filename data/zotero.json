@@ -1,4 +1,18 @@
 {
+ "fieldOrder": [
+  "Epistemology",
+  "Philosophy of language",
+  "Ethics",
+  "Political philosophy",
+  "Philosophy of law",
+  "Feminist philosophy",
+  "Philosophy of mind",
+  "Metaphysics",
+  "Psychoanalysis",
+  "Post-structuralism",
+  "Critical theory",
+  "Philosophy of education"
+ ],
  "updated": "2026-12-07",
  "source": "Zotero via the Research Brain sheet",
  "items": [
@@ -17,7 +31,11 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": "https://doi.org/10.5206/fpq/2017.4.1"
+   "link": "https://doi.org/10.5206/fpq/2017.4.1",
+   "fields": [
+    "Epistemology",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "CZ38IUAU",
@@ -34,7 +52,10 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": "https://doi.org/10.1098/rstb.2025.0155"
+   "link": "https://doi.org/10.1098/rstb.2025.0155",
+   "fields": [
+    "Philosophy of mind"
+   ]
   },
   {
    "key": "PRSRRWQS",
@@ -54,7 +75,10 @@
    "n": 11,
    "status": "reading",
    "att": "PP2Q2A47",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Philosophy of mind"
+   ]
   },
   {
    "key": "75G7QK4Z",
@@ -71,7 +95,11 @@
    "n": 35,
    "status": "reading",
    "att": "HQQIBB6K",
-   "link": "https://doi.org/10.26556/jesp.v17i3.1173"
+   "link": "https://doi.org/10.26556/jesp.v17i3.1173",
+   "fields": [
+    "Ethics",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "QQ6EY25S",
@@ -88,7 +116,11 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Ethics",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "X2RYNYDJ",
@@ -105,7 +137,11 @@
    "n": 40,
    "status": "reading",
    "att": "JPN554A7",
-   "link": "https://doi.org/10.26556/jesp.v17i3.1172"
+   "link": "https://doi.org/10.26556/jesp.v17i3.1172",
+   "fields": [
+    "Ethics",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "99PRTQAY",
@@ -122,7 +158,11 @@
    "n": 2,
    "status": "reading",
    "att": "MQ6C45QN",
-   "link": "https://doi.org/10.4324/9781003202158"
+   "link": "https://doi.org/10.4324/9781003202158",
+   "fields": [
+    "Epistemology",
+    "Political philosophy"
+   ]
   },
   {
    "key": "R28C7YRK",
@@ -139,7 +179,11 @@
    "n": 51,
    "status": "reading",
    "att": "4XBEFJ26",
-   "link": "https://doi.org/10.1111/j.1527-2001.2011.01177.x"
+   "link": "https://doi.org/10.1111/j.1527-2001.2011.01177.x",
+   "fields": [
+    "Epistemology",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "BP2Y4Y97",
@@ -156,7 +200,11 @@
    "n": 37,
    "status": "reading",
    "att": "JBNJ9WKA",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Philosophy of language",
+    "Political philosophy"
+   ]
   },
   {
    "key": "QBGXHPNJ",
@@ -173,7 +221,10 @@
    "n": 3,
    "status": "reading",
    "att": "G832GH6N",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Epistemology"
+   ]
   },
   {
    "key": "LHG6ADU8",
@@ -194,7 +245,10 @@
    "n": 21,
    "status": "reading",
    "att": "JH4IP6ME",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Psychoanalysis"
+   ]
   },
   {
    "key": "BUQ44MJ2",
@@ -215,7 +269,10 @@
    "n": 37,
    "status": "reading",
    "att": "8I27XJRZ",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Philosophy of education"
+   ]
   },
   {
    "key": "UNFJF6K9",
@@ -232,7 +289,10 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Political philosophy"
+   ]
   },
   {
    "key": "CFPPLJ7P",
@@ -249,7 +309,10 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Metaphysics"
+   ]
   },
   {
    "key": "GEWZM62D",
@@ -266,7 +329,11 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Post-structuralism",
+    "Feminist philosophy"
+   ]
   },
   {
    "key": "WKR6DYVV",
@@ -288,7 +355,11 @@
    "n": 54,
    "status": "reading",
    "att": "5QELMNY8",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Feminist philosophy",
+    "Epistemology"
+   ]
   },
   {
    "key": "GDQ88733",
@@ -308,7 +379,11 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Ethics",
+    "Philosophy of law"
+   ]
   },
   {
    "key": "VLLEARD4",
@@ -325,7 +400,11 @@
    "n": 2,
    "status": "reading",
    "att": "4L3R7V23",
-   "link": "https://doi.org/10.1007/s11217-021-09760-1"
+   "link": "https://doi.org/10.1007/s11217-021-09760-1",
+   "fields": [
+    "Epistemology",
+    "Philosophy of education"
+   ]
   },
   {
    "key": "6RK7SWUW",
@@ -342,7 +421,11 @@
    "n": 47,
    "status": "reading",
    "att": "7VW9DIJ7",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Epistemology",
+    "Philosophy of education"
+   ]
   },
   {
    "key": "BEGHJUJ2",
@@ -361,7 +444,10 @@
    "n": 66,
    "status": "reading",
    "att": "WSG7QUH4",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Psychoanalysis"
+   ]
   },
   {
    "key": "2E2ZAHWE",
@@ -380,7 +466,10 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Political philosophy"
+   ]
   },
   {
    "key": "XRTP5ZL2",
@@ -397,7 +486,11 @@
    "n": 12,
    "status": "reading",
    "att": "JIHFRLWZ",
-   "link": "https://doi.org/10.15754/JKPE.2025.47.3.004"
+   "link": "https://doi.org/10.15754/JKPE.2025.47.3.004",
+   "fields": [
+    "Philosophy of education",
+    "Ethics"
+   ]
   },
   {
    "key": "Y7NN3LX3",
@@ -414,7 +507,10 @@
    "n": 4,
    "status": "reading",
    "att": "LZEADSZ9",
-   "link": "https://doi.org/10.12987/9780300128109"
+   "link": "https://doi.org/10.12987/9780300128109",
+   "fields": [
+    "Political philosophy"
+   ]
   },
   {
    "key": "JAYSUGFE",
@@ -440,7 +536,11 @@
    "n": 57,
    "status": "reading",
    "att": "QEUVMRGI",
-   "link": ""
+   "link": "",
+   "fields": [
+    "Epistemology",
+    "Philosophy of education"
+   ]
   },
   {
    "key": "P6MZ3L8Z",
@@ -459,7 +559,11 @@
    "n": 0,
    "status": "to-read",
    "att": "",
-   "link": "https://doi.org/10.1515/9780748691142"
+   "link": "https://doi.org/10.1515/9780748691142",
+   "fields": [
+    "Critical theory",
+    "Feminist philosophy"
+   ]
   }
  ]
 }

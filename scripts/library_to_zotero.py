@@ -28,7 +28,13 @@ def main(path):
             'n': int(d['Highlights'] or 0), 'status': d['Status'] or 'to-read',
             'att': d['Attachment key'], 'link': d['Link'],
         })
-    out = {'updated': datetime.date.today().isoformat(), 'source': 'Zotero via the Research Brain sheet', 'items': items}
+    try:
+        F = json.load(open('data/fields.json'))
+    except FileNotFoundError:
+        F = {'items': {}, 'order': []}
+    for it in items:
+        it['fields'] = F['items'].get(it['key'], [])
+    out = {'fieldOrder': F.get('order', []), 'updated': datetime.date.today().isoformat(), 'source': 'Zotero via the Research Brain sheet', 'items': items}
     json.dump(out, open('data/zotero.json', 'w'), ensure_ascii=False, indent=1)
     print(len(items), 'items')
 

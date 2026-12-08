@@ -1025,6 +1025,7 @@
   var ZTYPE = { journalArticle: 'Article', book: 'Book', bookSection: 'Chapter', encyclopediaArticle: 'Encyclopedia', thesis: 'Thesis', report: 'Report', webpage: 'Web' };
   function zItems() { return (D.zot && D.zot.items) || []; }
   function zAuthorShort(a) { var p = String(a || '').split('; ').filter(Boolean); if (!p.length) return ''; var f = p[0].split(',')[0]; return p.length > 2 ? f + ' et al.' : p.length === 2 ? f + ' & ' + p[1].split(',')[0] : f; }
+  function zF(x) { return x.fields || []; }
   function zRead(x) { return x.last || ''; }
   function zDate(k) { var d = pd(k); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
   function zNotes(x) { var t = String(x.title || '').toLowerCase().slice(0, 40); var b = D.library.find(function (l) { return String(l.title || '').toLowerCase().slice(0, 40) === t; }); return b ? b.id : null; }
@@ -1044,7 +1045,7 @@
     function th(k, label) { var on = LIB.sort === k; return '<th scope="col"><button type="button" data-zs="' + k + '" aria-sort="' + (on ? (LIB.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + label + (on ? (LIB.dir > 0 ? ' ↑' : ' ↓') : '') + '</button></th>'; }
     return '<div class="tscroll"><table class="ztable"><thead><tr>' + th('title', 'Title') + th('author', 'Author') + th('year', 'Year') + '<th scope="col">Field</th>' + th('last', 'Last read') + '<th scope="col" class="r">Highlights</th></tr></thead><tbody>' +
       list.map(function (x) {
-        return '<tr class="s-' + esc(x.status) + '"><td>' + zTitleCell(x) + '</td><td>' + esc(zAuthorShort(x.authors)) + '</td><td class="num">' + esc(x.year || '–') + '</td><td>' + (x.collections || []).map(function (c) { return '<button type="button" class="pill soft" data-zf="' + esc(c) + '">' + esc(c) + '</button>'; }).join(' ') + '</td><td class="num">' + (x.last ? esc(zDate(x.last)) : '–') + '</td><td class="num r">' + (x.n || '–') + '</td></tr>';
+        return '<tr class="s-' + esc(x.status) + '"><td>' + zTitleCell(x) + '</td><td>' + esc(zAuthorShort(x.authors)) + '</td><td class="num">' + esc(x.year || '–') + '</td><td>' + zF(x).map(function (c) { return '<button type="button" class="pill soft" data-zf="' + esc(c) + '">' + esc(c) + '</button>'; }).join(' ') + '</td><td class="num">' + (x.last ? esc(zDate(x.last)) : '–') + '</td><td class="num r">' + (x.n || '–') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function viewLibrary() {
@@ -1052,20 +1053,20 @@
     var q = LIB.q.toLowerCase();
     var list = all.filter(function (x) {
       return (LIB.status === 'all' || x.status === LIB.status) &&
-        (!q || (x.title + ' ' + x.authors + ' ' + (x.collections || []).join(' ') + ' ' + (x.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0);
+        (!q || (x.title + ' ' + x.authors + ' ' + zF(x).join(' ') + ' ' + (x.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0);
     });
     var recent = all.filter(function (x) { return x.last; }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }).slice(0, 5);
-    var fields = {}; all.forEach(function (x) { (x.collections && x.collections.length ? x.collections : ['Unsorted']).forEach(function (c) { (fields[c] = fields[c] || []).push(x); }); });
-    var fnames = Object.keys(fields).sort(function (a, b) { return a === 'Unsorted' ? 1 : b === 'Unsorted' ? -1 : a.localeCompare(b); });
+    var fields = {}; all.forEach(function (x) { (zF(x).length ? zF(x) : ['Unsorted']).forEach(function (c) { (fields[c] = fields[c] || []).push(x); }); });
+    var ford = (D.zot && D.zot.fieldOrder) || []; var fnames = Object.keys(fields).sort(function (a, b) { if (a === 'Unsorted') return 1; if (b === 'Unsorted') return -1; var i = ford.indexOf(a), j = ford.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b); });
     var counts = { reading: 0, done: 0, 'to-read': 0 }; all.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
     var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Library</span><h1>What I\'ve read, and where it lives.</h1>' +
-      '<p class="muted">' + all.length + ' items from my Zotero library' + (D.zot && D.zot.updated ? ' · synced ' + esc(zDate(D.zot.updated)) : '') + '. "Last read" is the last day I highlighted it.</p></section>';
+      '<p class="muted">' + all.length + ' items from my Zotero library' + (D.zot && D.zot.updated ? ' · synced ' + esc(zDate(D.zot.updated)) : '') + '. Fields follow the usual subfields of philosophy. "Last read" is the last day I highlighted it.</p></section>';
     if (!all.length) {
       app.innerHTML = html + '<div class="empty-state">The Zotero library hasn\'t synced yet.</div></div>'; return;
     }
     html += '<section><div class="sec-head"><h2>Recently read</h2><span class="muted">last 5</span></div><div class="zrecent">' + recent.map(function (x) {
       var nid = zNotes(x);
-      return '<a class="zcard" href="' + (nid ? '#book-' + esc(nid) : (isOwner() ? 'zotero://select/library/items/' + esc(x.key) : '#library')) + '"><span class="kicker">' + esc(zDate(x.last)) + '</span><span class="zt">' + esc(x.title) + '</span><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + '</span><span class="zc">' + (x.collections || []).slice(0, 2).map(function (c) { return '<span class="pill soft">' + esc(c) + '</span>'; }).join(' ') + '</span></a>';
+      return '<a class="zcard" href="' + (nid ? '#book-' + esc(nid) : (isOwner() ? 'zotero://select/library/items/' + esc(x.key) : '#library')) + '"><span class="kicker">' + esc(zDate(x.last)) + '</span><span class="zt">' + esc(x.title) + '</span><span class="muted">' + esc(zAuthorShort(x.authors)) + (x.year ? ' · ' + esc(x.year) : '') + '</span><span class="zc">' + zF(x).slice(0, 2).map(function (c) { return '<span class="pill soft">' + esc(c) + '</span>'; }).join(' ') + '</span></a>';
     }).join('') + '</div></section>';
     html += '<section><div class="zbar"><div class="filters" role="tablist">' + [['all', 'All'], ['fields', 'By field'], ['notes', 'Reading notes']].map(function (t) { return '<button type="button" role="tab" data-zt="' + t[0] + '" aria-pressed="' + (LIB.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="zsearch"><span class="sr">Search the library</span><input type="search" id="zq" placeholder="Search title, author, field…" value="' + esc(LIB.q) + '"></label></div>';
