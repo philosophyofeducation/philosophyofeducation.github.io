@@ -141,11 +141,12 @@
   // ---------- habit check-in (owner, saved to the Habits tab of the Vocabulary Bank) ----------
   var CI = { date: null, status: '' };
   function canEdit() { return !!(WORDS_API && vocabKey()); }
-  function sheetHas(f) { return f !== 'supplements' || !!(D.habitCols && D.habitCols.indexOf(f) >= 0); }
+  function sheetHas(f) { return true; }
   function saveHabit(date, patch) {
     var blocked = Object.keys(patch).filter(function (f) { return !sheetHas(f); });
     if (blocked.length) { CI.status = 'Supplements can\'t be saved here yet. Tell Claude for now.'; paintStatus(); return Promise.resolve(); }
     var cur = D.habits.days[date] = Object.assign({}, D.habits.days[date] || {}, patch);
+    try { var lb = JSON.parse(localStorage.getItem('habitlocal') || '{}'); lb[date] = cur; localStorage.setItem('habitlocal', JSON.stringify(lb)); } catch (e) {}
     var body = { token: vocabKey(), habit: Object.assign({ date: date }, cur) };
     CI.status = 'Saving…'; paintStatus();
     return fetch(WORDS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
@@ -157,42 +158,68 @@
   function checkinHTML() {
     var tk = todayKey(), y = key(addDays(pd(tk), -1));
     if (!CI.date) CI.date = tk;
-    var k = CI.date, e = D.habits.days[k] || {}, ex = Array.isArray(e.exercise) ? e.exercise : null;
-    var meals = Array.isArray(e.meals) ? e.meals : [];
-    function yn(field, label) {
-      var v = e[field];
-      return '<div class="ci-row"><span class="ci-lab">' + label + '</span><div class="seg sm">' +
-        '<button type="button" data-ci-bool="' + field + '" data-v="true" aria-pressed="' + (v === true) + '">Done</button>' +
-        '<button type="button" data-ci-bool="' + field + '" data-v="false" aria-pressed="' + (v === false) + '">Not today</button></div></div>';
+    var k = CI.date, e = D.habits.days[k] || {}, edit = canEdit(), g = D.habits.goals || {};
+    var ex = Array.isArray(e.exercise) ? e.exercise : null, meals = Array.isArray(e.meals) ? e.meals : [];
+    var list = HABITS.filter(function (h) { return h.id !== 'wake'; });
+    var done = list.filter(function (h) { var v = h.val(k, e); return v != null && h.met(v, g, k); }).length;
+    function tog(h, sub, field, onVal) {
+      var v = h.val(k, e), on = v != null && h.met(v, g, k), off = v != null && !on;
+      return '<button type="button" class="rt-item' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-rt="' + h.id + '"' + (edit ? '' : ' disabled') + ' aria-pressed="' + on + '">' +
+        '<span class="rt-emo" aria-hidden="true">' + h.emoji + '</span><span class="rt-txt"><span class="rt-name">' + esc(h.name) + '</span><span class="rt-sub">' + esc(sub || h.goal(g)) + '</span></span><span class="rt-ck" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
     }
-    return '<section class="checkin" id="checkin"><div class="ci-head"><h2>Log my day</h2><div class="seg sm">' +
-      '<button type="button" data-ci-date="' + tk + '" aria-pressed="' + (k === tk) + '">Today</button><button type="button" data-ci-date="' + y + '" aria-pressed="' + (k === y) + '">Yesterday</button></div>' +
-      '<span class="muted ci-status" id="ci-status" aria-live="polite">' + esc(CI.status) + '</span></div>' +
-      '<div class="ci-grid"><div>' +
-      '<div class="ci-row"><span class="ci-lab">Woke up</span><input type="time" data-ci-time="wake" value="' + esc(e.wake || '') + '"></div>' +
-      '<div class="ci-row"><span class="ci-lab">Fell asleep <small>(the night before)</small></span><input type="time" data-ci-time="bed" value="' + esc(e.bed || '') + '"></div>' +
-      yn('vocabBuilder', 'English words') + yn('supplements', 'Supplements') + yn('analytic', 'Analytic philosophy') +
-      '<div class="ci-row"><span class="ci-lab">Processed food or snacks</span><div class="seg sm"><button type="button" data-ci-bool="processed" data-v="false" aria-pressed="' + (e.processed === false) + '">None</button><button type="button" data-ci-bool="processed" data-v="true" aria-pressed="' + (e.processed === true) + '">Had some</button></div></div>' +
-      '<div class="ci-row col"><span class="ci-lab">Exercise</span><div class="chips">' + EXERCISES.map(function (x) { return '<button type="button" class="chip" data-ci-ex="' + x + '" aria-pressed="' + !!(ex && ex.indexOf(x) >= 0) + '">' + x + '</button>'; }).join('') +
-      '<button type="button" class="chip" data-ci-ex="__rest" aria-pressed="' + !!(ex && !ex.length) + '">rest day</button></div></div>' +
-      '</div><div><div class="ci-row col"><span class="ci-lab">Meals</span><ul class="ci-meals">' +
-      (meals.length ? meals.map(function (m, i) { return '<li><span class="mt">' + (m.time ? tfmt(tmin(m.time)) : '') + '</span><span>' + esc(m.what) + (m.processed ? ' <span class="pill">processed</span>' : '') + '</span><button type="button" class="linkbtn" data-ci-delmeal="' + i + '" aria-label="Remove ' + esc(m.what) + '">remove</button></li>'; }).join('') : '<li class="muted">No meals yet.</li>') +
-      '</ul><form class="ci-addmeal" data-ci-meal><input type="time" name="t" required aria-label="Meal time"><input type="text" name="w" required placeholder="What I ate" aria-label="What I ate"><label class="ci-proc"><input type="checkbox" name="p"> processed</label><button type="submit" class="btn">Add</button></form></div></div></div></section>';
+    var ym = ypMin(k), fastH = mealFast(k);
+    var subs = {
+      study5: ym != null ? 'YPT: ' + hm(ym) + (k === tk ? ' so far' : '') : 'tap when done',
+      fast: fastH != null ? fastH + 'h since last bite (goal ' + (g.fastHours || 14) + 'h)' : 'goal ' + (g.fastHours || 14) + 'h',
+      food: e.processed === true ? 'had some today' : 'no snacks, no processed food',
+      exercise: ex && ex.length ? ex.join(', ') : 'pick what I did below'
+    };
+    var groups = HGROUPS.map(function (G) {
+      var hs = HABITS.filter(function (h) { return h.group === G[0]; });
+      var body = hs.map(function (h) {
+        if (h.id === 'wake') return '<label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">⏰</span><span class="rt-txt"><span class="rt-name">Woke up</span><span class="rt-sub">' + esc(h.goal(g)) + '</span></span><input type="time" data-ci-time="wake" value="' + esc(e.wake || '') + '"' + (edit ? '' : ' disabled') + '></label>';
+        var extra = '';
+        if (h.id === 'exercise') extra = '<div class="rt-chips">' + EXERCISES.map(function (x) { return '<button type="button" class="chip" data-ci-ex="' + x + '" aria-pressed="' + !!(ex && ex.indexOf(x) >= 0) + '"' + (edit ? '' : ' disabled') + '>' + (EXEMO[x] || '') + ' ' + x + '</button>'; }).join('') + '</div>';
+        if (h.id === 'food' && edit) extra = '<div class="rt-chips"><button type="button" class="chip" data-ci-bool="processed" data-v="true" aria-pressed="' + (e.processed === true) + '">🍩 had some</button></div>';
+        return tog(h, subs[h.id]) + extra;
+      }).join('');
+      return '<div class="rt-group"><h3><span aria-hidden="true">' + G[1] + '</span> ' + G[2] + '</h3>' + body + '</div>';
+    }).join('');
+    var eat = '<div class="rt-group rt-eat"><h3><span aria-hidden="true">🍳</span> Eating window</h3>' +
+      '<div class="rt-two"><label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">🍽️</span><span class="rt-txt"><span class="rt-name">First bite</span><span class="rt-sub">started eating</span></span><input type="time" data-ci-time="eatStart" value="' + esc(e.eatStart || '') + '"' + (edit ? '' : ' disabled') + '></label>' +
+      '<label class="rt-item rt-time"><span class="rt-emo" aria-hidden="true">🌙</span><span class="rt-txt"><span class="rt-name">Last bite</span><span class="rt-sub">stopped eating</span></span><input type="time" data-ci-time="eatEnd" value="' + esc(e.eatEnd || '') + '"' + (edit ? '' : ' disabled') + '></label></div>' +
+      '<ul class="ci-meals">' + (meals.length ? meals.map(function (m, i) { return '<li><span class="mt">' + (m.time ? tfmt(tmin(m.time)) : '') + '</span><span>' + esc(m.what) + (m.processed ? ' 🍩' : '') + '</span>' + (edit ? '<button type="button" class="linkbtn" data-ci-delmeal="' + i + '" aria-label="Remove ' + esc(m.what) + '">remove</button>' : '') + '</li>'; }).join('') : '<li class="muted">Nothing logged yet.</li>') + '</ul>' +
+      (edit ? '<form class="ci-addmeal" data-ci-meal><input type="time" name="t" required aria-label="Meal time"><input type="text" name="w" required placeholder="What I ate" aria-label="What I ate"><label class="ci-proc"><input type="checkbox" name="p"> 🍩 processed</label><button type="submit" class="btn">Add</button></form>' : '') + '</div>';
+    return '<section class="routine" id="checkin"><div class="rt-head"><div><span class="kicker">' + (k === tk ? 'Today' : 'Yesterday') + ' · ' + esc(fmtDate(k)) + '</span><h2>My routine ' + (done === list.length ? '🎉' : '✨') + '</h2></div>' +
+      '<div class="seg sm"><button type="button" data-ci-date="' + tk + '" aria-pressed="' + (k === tk) + '">Today</button><button type="button" data-ci-date="' + y + '" aria-pressed="' + (k === y) + '">Yesterday</button></div></div>' +
+      '<div class="rt-prog"><div class="bar goal"><span style="width:' + (done / list.length * 100).toFixed(1) + '%"></span></div><span class="num">' + done + ' / ' + list.length + '</span><span class="muted ci-status" id="ci-status" aria-live="polite">' + esc(CI.status) + '</span></div>' +
+      (edit ? '' : '<p class="rt-lock">🔒 This device can\'t save yet. Open the site once with my private <code>#key-…</code> link to turn on editing.</p>') +
+      '<div class="rt-grid">' + groups + eat + '</div></section>';
   }
+  var EXEMO = { swim: '🏊‍♀️', weights: '🏋️‍♀️', yoga: '🧘‍♀️', 'home workout': '🤸‍♀️', walk: '🚶‍♀️', workout: '💪' };
+  var RT_FIELD = { study5: 'study5', vocab: 'vocabBuilder', journal: 'journal', supp: 'supplements', stretch: 'stretch', fast: 'fasting' };
   function bindCheckin(root, redraw) {
     var k = CI.date;
     root.querySelectorAll('[data-ci-date]').forEach(function (b) { b.addEventListener('click', function () { CI.date = b.getAttribute('data-ci-date'); CI.status = ''; redraw(); }); });
     root.querySelectorAll('[data-ci-time]').forEach(function (inp) { inp.addEventListener('change', function () { var p = {}; p[inp.getAttribute('data-ci-time')] = inp.value || null; saveHabit(k, p).then(redraw); }); });
     root.querySelectorAll('[data-ci-bool]').forEach(function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-ci-bool'), v = b.getAttribute('data-v') === 'true', p = {}; p[f] = (D.habits.days[k] || {})[f] === v ? null : v; saveHabit(k, p).then(redraw); redraw(); }); });
+    root.querySelectorAll('[data-rt]').forEach(function (b) { b.addEventListener('click', function () {
+      var id = b.getAttribute('data-rt'), e = D.habits.days[k] || {}, p = {};
+      if (id === 'food') p.processed = e.processed === false ? null : false;
+      else if (id === 'exercise') p.exercise = Array.isArray(e.exercise) && e.exercise.length ? null : ['workout'];
+      else { var f = RT_FIELD[id]; p[f] = e[f] === true ? null : true; }
+      saveHabit(k, p).then(redraw); redraw();
+    }); });
     root.querySelectorAll('[data-ci-ex]').forEach(function (b) { b.addEventListener('click', function () {
       var x = b.getAttribute('data-ci-ex'), cur = (D.habits.days[k] || {}).exercise; cur = Array.isArray(cur) ? cur.slice() : [];
-      if (x === '__rest') cur = []; else { var i = cur.indexOf(x); if (i >= 0) cur.splice(i, 1); else cur.push(x); }
-      saveHabit(k, { exercise: cur }).then(redraw); redraw();
+      var i = cur.indexOf(x); if (i >= 0) cur.splice(i, 1); else cur.push(x);
+      saveHabit(k, { exercise: cur.length ? cur : null }).then(redraw); redraw();
     }); });
     root.querySelectorAll('[data-ci-delmeal]').forEach(function (b) { b.addEventListener('click', function () { var m = ((D.habits.days[k] || {}).meals || []).slice(); m.splice(+b.getAttribute('data-ci-delmeal'), 1); saveHabit(k, { meals: m }).then(redraw); redraw(); }); });
     var f = root.querySelector('[data-ci-meal]');
     if (f) f.addEventListener('submit', function (ev) { ev.preventDefault(); var m = ((D.habits.days[k] || {}).meals || []).slice(); m.push(Object.assign({ time: f.t.value, what: f.w.value.trim() }, f.p.checked ? { processed: true } : {})); m.sort(function (a, b) { return (tmin(a.time) || 0) - (tmin(b.time) || 0); }); saveHabit(k, { meals: m }).then(redraw); redraw(); });
   }
+
 
   var homeState = { month: null, sel: null };
   function viewHome() {
@@ -514,41 +541,46 @@
   function avg(a) { a = a.filter(function (v) { return v != null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
   function isWeekend(k) { var w = pd(k).getDay(); return w === 0 || w === 6; }
   function sleepHours(e) { if (!e || !e.bed || !e.wake) return null; return ((tmin(e.wake) - tmin(e.bed) + 1440) % 1440) / 60; }
+  var HSTART = '2026-12-08';
+  function bool(e, f) { return e && typeof e[f] === 'boolean' ? e[f] : null; }
+  function ypMin(k) { var d = (D.study.days || {})[k]; if (!d) return null; var m = 0; for (var x in d) m += d[x]; return m; }
   var HABITS = [
-    { id: 'wake', name: 'Woke up', val: function (k, e) { return e && e.wake ? tmin(e.wake) : null; }, show: tfmt,
+    { id: 'wake', group: 'morning', emoji: '⏰', name: 'Woke up', val: function (k, e) { return e && e.wake ? tmin(e.wake) : null; }, show: tfmt,
       met: function (v, g) { return g.wake ? v <= tmin(g.wake) : true; }, goal: function (g) { return g.wake ? 'by ' + tfmt(tmin(g.wake)) : ''; } },
-    { id: 'sleep', name: 'Slept', val: function (k, e) { return sleepHours(e); }, show: function (v) { return v == null ? '–' : v.toFixed(1) + 'h'; },
-      met: function (v, g) { return v >= (g.sleepHours || 0); }, goal: function (g) { return g.sleepHours ? g.sleepHours + 'h+' : ''; } },
-    { id: 'start', name: 'Started studying', val: function (k) { var t = (D.study.starts || {})[k]; return t ? tmin(t) : null; }, show: tfmt,
-      met: function (v, g) { return g.studyStart ? v <= tmin(g.studyStart) : true; }, goal: function (g) { return g.studyStart ? 'by ' + tfmt(tmin(g.studyStart)) + ' · from YPT' : 'from YPT'; } },
-    { id: 'hours', name: 'Studied 5h+', val: function (k) { var ks = Object.keys(D.study.days).sort(); if (!ks.length || k < ks[0] || k > todayKey()) return null; var d = D.study.days[k] || {}, m = 0; for (var x in d) m += d[x]; if (k === todayKey() && m < (D.habits.goals.studyMinutes || 300)) return null; return m; }, show: function (v) { return v == null ? '–' : hm(v); },
-      met: function (v, g) { return v >= (g.studyMinutes || 300); }, goal: function (g) { return hm(g.studyMinutes || 300) + '+ · from YPT'; } },
-    { id: 'supp', name: 'Supplements', val: function (k, e) { return e && typeof e.supplements === 'boolean' ? e.supplements : null; }, show: function (v) { return v == null ? '–' : (v ? 'taken' : 'skipped'); },
-      met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'vocab', name: 'English words', val: function (k, e) { if (e && e.vocabBuilder === true) return true; if ((D.words || []).some(function (w) { return w.last === k; })) return true; return e && typeof e.vocabBuilder === 'boolean' ? e.vocabBuilder : null; }, show: function (v) { return v == null ? '–' : (v ? 'done' : 'skipped'); },
-      met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'analytic', name: 'Analytic philosophy', val: function (k, e) { return e && typeof e.analytic === 'boolean' ? e.analytic : null; }, show: function (v) { return v == null ? '–' : (v ? 'read' : 'skipped'); },
-      met: function (v) { return v; }, goal: function () { return 'every day'; } },
-    { id: 'thought', name: 'Wrote a thought', val: function (k) { var l = D.logs.find(function (x) { return x.date === k; }); if (!l) return null; return l.sections.reduce(function (n, s) { return n + s.thoughts.length; }, 0); }, show: function (v) { return v == null ? '–' : (v ? v + ' in my own words' : 'covered only'); },
-      met: function (v) { return v > 0; }, goal: function () { return 'in my Study Log' } },
-    { id: 'exercise', name: 'Exercised', val: function (k, e) { return e && Array.isArray(e.exercise) ? e.exercise : null; }, show: function (v) { return v == null ? '–' : (v.length ? v.join(', ') : 'rest day'); },
-      met: function (v) { return v.length > 0; }, goal: function (g) { return g.exerciseDaysPerWeek ? g.exerciseDaysPerWeek + ' days a week' : ''; } },
-    { id: 'food', name: 'No processed food', val: function (k, e) { if (e && typeof e.processed === 'boolean') return e.processed; if (e && Array.isArray(e.meals) && e.meals.length) return e.meals.some(function (m) { return m.processed; }); return null; }, show: function (v, k) { return v == null ? '–' : (v ? (isWeekend(k) ? 'weekend treat' : 'had some') : 'clean'); },
-      met: function (v, g, k) { return !v || isWeekend(k); }, goal: function () { return 'weekdays clean, weekend treats OK'; } },
-    { id: 'fast', name: 'Fasted', val: function (k, e) { if (e && e.fastHours != null) return +e.fastHours; return mealFast(k); }, show: function (v) { return v == null ? '–' : v + 'h'; },
-      met: function (v, g) { return v >= (g.fastHours || 0); }, goal: function (g) { return g.fastHours ? g.fastHours + 'h+' : ''; } }
+    { id: 'study5', group: 'study', emoji: '📚', name: 'Study 5 hours', val: function (k, e) { var b = bool(e, 'study5'); if (b != null) return b; var m = ypMin(k); if (m == null || (k === todayKey() && m < 300)) return null; return m >= 300; },
+      show: function (v) { return v ? 'done' : 'not today'; }, met: function (v) { return v; }, goal: function () { return 'tick it, or YPT fills it'; } },
+    { id: 'vocab', group: 'study', emoji: '🔤', name: 'English words', val: function (k, e) { var b = bool(e, 'vocabBuilder'); if (b != null) return b; return (D.words || []).some(function (w) { return w.last === k; }) ? true : null; },
+      show: function (v) { return v ? 'done' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
+    { id: 'journal', group: 'study', emoji: '📓', name: 'Journal', val: function (k, e) { return bool(e, 'journal'); },
+      show: function (v) { return v ? 'written' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
+    { id: 'food', group: 'food', emoji: '🥗', name: 'No processed food', val: function (k, e) { var b = bool(e, 'processed'); if (b != null) return b; if (e && Array.isArray(e.meals) && e.meals.length) return e.meals.some(function (m) { return m.processed; }); return null; },
+      show: function (v) { return v ? 'had some' : 'clean'; }, met: function (v) { return !v; }, goal: function () { return 'no snacks, no processed food'; } },
+    { id: 'fast', group: 'food', emoji: '⏳', name: 'Intermittent fasting', val: function (k, e) { var b = bool(e, 'fasting'); if (b != null) return b; var h = mealFast(k); return h == null ? null : h; },
+      show: function (v) { return typeof v === 'boolean' ? (v ? 'done' : 'broke it') : v + 'h fast'; }, met: function (v, g) { return typeof v === 'boolean' ? v : v >= (g.fastHours || 14); }, goal: function (g) { return (g.fastHours || 14) + 'h between last and first bite'; } },
+    { id: 'supp', group: 'food', emoji: '💊', name: 'Supplements', val: function (k, e) { return bool(e, 'supplements'); },
+      show: function (v) { return v ? 'taken' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } },
+    { id: 'exercise', group: 'body', emoji: '🏃‍♀️', name: 'Exercise', val: function (k, e) { return e && Array.isArray(e.exercise) ? e.exercise : null; },
+      show: function (v) { return v.length ? v.join(', ') : 'rest day'; }, met: function (v) { return v.length > 0; }, goal: function (g) { return (g.exerciseDaysPerWeek || 4) + ' days a week'; } },
+    { id: 'stretch', group: 'body', emoji: '🧘‍♀️', name: 'Stretching', val: function (k, e) { return bool(e, 'stretch'); },
+      show: function (v) { return v ? 'done' : 'skipped'; }, met: function (v) { return v; }, goal: function () { return 'every day'; } }
   ];
-  function mealTimes(k) { var e = D.habits.days[k]; return e && Array.isArray(e.meals) ? e.meals.map(function (m) { return tmin(m.time); }).filter(function (t) { return t != null; }).sort(function (a, b) { return a - b; }) : []; }
+  var HGROUPS = [['morning', '🌅', 'Morning'], ['study', '📚', 'Study'], ['food', '🍽️', 'Eating'], ['body', '💪', 'Body']];
+  function eatBounds(k) {
+    var e = D.habits.days[k] || {}, t = Array.isArray(e.meals) ? e.meals.map(function (m) { return tmin(m.time); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; }) : [];
+    var first = e.eatStart ? tmin(e.eatStart) : (t.length ? t[0] : null), last = e.eatEnd ? tmin(e.eatEnd) : (t.length ? t[t.length - 1] : null);
+    if (last != null && last < 300) last += 1440;
+    return { first: first, last: last };
+  }
   function mealFast(k) {
-    var today = mealTimes(k), prev = mealTimes(key(addDays(pd(k), -1)));
-    if (!today.length || !prev.length) return null;
-    var last = prev[prev.length - 1], first = today[0];
-    if (last < 300) last += 1440; // a meal after midnight belongs to the previous day
-    return Math.round((first + 1440 - last) / 6) / 10;
+    var today = eatBounds(k), prev = eatBounds(key(addDays(pd(k), -1)));
+    if (today.first == null || prev.last == null) return null;
+    return Math.round((today.first + 1440 - prev.last) / 6) / 10;
   }
   function H(id) { return HABITS.find(function (x) { return x.id === id; }); }
   function habitCell(h, k) {
-    var e = D.habits.days[k], g = D.habits.goals || {}, v = h.val(k, e);
+    var e = D.habits.days[k], g = D.habits.goals || {};
+    if (k < HSTART) return { state: 'none', text: 'before the fresh start' };
+    var v = h.val(k, e);
     if (v == null) return { state: 'none', text: 'no record' };
     return { state: h.met(v, g, k) ? 'met' : 'miss', text: h.show(v, k), v: v };
   }
@@ -584,10 +616,10 @@
     draw(); box._redraw = draw;
   }
   function mealsHTML(keys) {
-    var days = keys.slice().reverse().filter(function (k) { var e = D.habits.days[k]; return e && Array.isArray(e.meals) && e.meals.length; }).slice(0, 7);
+    var days = keys.slice().reverse().filter(function (k) { if (k < HSTART) return false; var e = D.habits.days[k]; return e && Array.isArray(e.meals) && e.meals.length; }).slice(0, 7);
     if (!days.length) return '<section><div class="sec-head"><h2>Meals</h2><span class="muted">what I ate, day by day</span></div><p class="muted">Meal entries start now.</p></section>';
     return '<section><div class="sec-head"><h2>Meals</h2><span class="muted">the last 7 days with entries</span></div><div class="meals">' + days.map(function (k) {
-      var e = D.habits.days[k], f = H('fast').val(k, e);
+      var e = D.habits.days[k], f = mealFast(k);
       var ms = e.meals.slice().sort(function (a, b) { return (tmin(a.time) || 0) - (tmin(b.time) || 0); });
       return '<article class="mday"><header><strong>' + esc(fmtDate(k)) + '</strong>' + (f != null ? '<span class="muted">fasted ' + f + 'h</span>' : '') + '</header><ul>' +
         ms.map(function (m) { return '<li><span class="mt">' + (m.time ? tfmt(tmin(m.time)) : '') + '</span><span class="mw">' + esc(m.what || '') + (m.processed ? ' <span class="pill">processed</span>' : '') + '</span></li>'; }).join('') +
@@ -598,71 +630,59 @@
     var tk = todayKey(), g = D.habits.goals || {}, rows = [];
     for (var w = 0; w < 6; w++) {
       var mon = addDays(monday(pd(tk)), -7 * w), ks = [];
-      for (var i = 0; i < 7; i++) { var k = key(addDays(mon, i)); if (k <= tk) ks.push(k); }
-      var vals = function (id) { return ks.map(function (k) { return H(id).val(k, D.habits.days[k]); }); };
+      for (var i = 0; i < 7; i++) { var k = key(addDays(mon, i)); if (k <= tk && k >= HSTART) ks.push(k); }
+      if (!ks.length) break;
       var met = function (id) { return ks.filter(function (k) { return habitCell(H(id), k).state === 'met'; }).length; };
-      var rec = function (id) { return ks.filter(function (k) { return habitCell(H(id), k).state !== 'none'; }).length; };
-      var tot = ks.reduce(function (n, k) { return n + dayMin(k); }, 0);
-      var sl = avg(vals('sleep')), wk = avg(vals('wake')), st = avg(vals('start'));
-      var frac = function (id) { return rec(id) ? met(id) + '/' + rec(id) : '–'; };
-      rows.push('<tr' + (w === 0 ? ' class="cur"' : '') + '><th scope="row">' + (w === 0 ? 'This week' : 'Week of ' + esc(MON[mon.getMonth()] + ' ' + mon.getDate())) + '</th>' +
-        '<td>' + hm(tot) + '</td><td class="' + (met('hours') ? 'ok' : '') + '">' + met('hours') + '</td>' +
-        '<td>' + tfmt(st) + '</td><td>' + tfmt(wk) + '</td><td>' + (sl == null ? '–' : sl.toFixed(1) + 'h') + '</td>' +
-        '<td class="' + (rec('exercise') && met('exercise') >= (g.exerciseDaysPerWeek || 4) ? 'ok' : '') + '">' + (rec('exercise') ? met('exercise') : '–') + '</td>' +
-        '<td>' + frac('food') + '</td><td>' + frac('vocab') + '</td><td>' + frac('supp') + '</td><td>' + frac('analytic') + '</td><td>' + (met('thought') || '–') + '</td></tr>');
+      var wk = avg(ks.map(function (k) { return H('wake').val(k, D.habits.days[k]); }));
+      rows.push('<tr' + (w === 0 ? ' class="cur"' : '') + '><th scope="row">' + (w === 0 ? 'This week' : 'Week of ' + esc(MON[mon.getMonth()] + ' ' + mon.getDate())) + '</th><td>' + tfmt(wk) + '</td>' +
+        HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = met(h.id); return '<td class="' + (n >= ks.length ? 'ok' : '') + '">' + n + '/' + ks.length + '</td>'; }).join('') + '</tr>');
     }
-    return '<section><div class="sec-head"><h2>Week by week</h2><span class="muted">mustard = on target</span></div><div class="wtable-wrap"><table class="wtable"><thead><tr><th></th><th>Study</th><th>5h+ days</th><th>Avg start</th><th>Avg wake</th><th>Avg sleep</th><th>Exercise days</th><th>Clean eating</th><th>English words</th><th>Supplements</th><th>Analytic</th><th>Thoughts</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div></section>';
+    if (!rows.length) return '';
+    return '<section><div class="sec-head"><h2>Week by week</h2><span class="muted">days on target</span></div><div class="wtable-wrap"><table class="wtable"><thead><tr><th></th><th>⏰ Wake</th>' +
+      HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { return '<th>' + h.emoji + ' ' + esc(h.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></section>';
   }
   function viewHabits() {
-    var tk = todayKey(), g = D.habits.goals || {}, N = 28, keys = [];
-    for (var i = N - 1; i >= 0; i--) keys.push(key(addDays(pd(tk), -i)));
-    var wkKeys = []; for (var d = monday(pd(tk)); key(d) <= tk; d = addDays(d, 1)) wkKeys.push(key(d));
-    function weekVals(id) { var h = HABITS.find(function (x) { return x.id === id; }); return wkKeys.map(function (k) { return h.val(k, D.habits.days[k]); }); }
-    var exDays = weekVals('exercise').filter(function (v) { return v && v.length; }).length;
-    var foodRec = wkKeys.filter(function (k) { return habitCell(H('food'), k).state !== 'none'; });
-    var clean = foodRec.filter(function (k) { return habitCell(H('food'), k).state === 'met'; }).length;
-    var aFast = avg(weekVals('fast')), aSleep = avg(weekVals('sleep'));
-    // streak: consecutive recorded days ending today/yesterday where every recorded habit was met
-    var owner = isOwner(), any = Object.keys(D.habits.days || {}).length;
+    var tk = todayKey(), g = D.habits.goals || {}, keys = [];
+    for (var d0 = pd(HSTART); key(d0) <= tk && keys.length < 400; d0 = addDays(d0, 1)) keys.push(key(d0));
+    var last28 = keys.slice(-28);
+    var wkKeys = []; for (var d = monday(pd(tk)); key(d) <= tk; d = addDays(d, 1)) if (key(d) >= HSTART) wkKeys.push(key(d));
+    function metDays(id) { return wkKeys.filter(function (k) { return habitCell(H(id), k).state === 'met'; }).length; }
     function tile(label, value, sub, hl) { return '<div class="tile' + (hl ? ' hl' : '') + '"><span class="label">' + label + '</span><span class="value">' + value + '</span><span class="sub">' + sub + '</span></div>'; }
-    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') +
-      '<div class="legend"><span><i style="background:#e1ad01"></i>On target</span><span><i style="background:#fff;border:1.5px solid #111"></i>Recorded, off target</span><span><i style="background:#ececec"></i>No record</span></div>' +
-      '</section>' +
-      todayHTML(tk) + (canEdit() ? checkinHTML() : '') +
-      '<section><div class="sec-head"><h2>This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
-      tile('Avg wake-up', tfmt(avg(weekVals('wake'))), g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : '') +
-      tile('Avg sleep', aSleep == null ? '–' : aSleep.toFixed(1) + 'h', g.sleepHours ? 'goal: ' + g.sleepHours + 'h+' : '') +
-      tile('Avg study start', tfmt(avg(weekVals('start'))), (g.studyStart ? 'goal: by ' + tfmt(tmin(g.studyStart)) + ' · ' : '') + 'from YPT') +
-      tile('Avg study / day', hm(avg(weekVals('hours')) || 0), 'goal: ' + hm(g.studyMinutes || 300) + '+ · from YPT') +
-      tile('Exercise days', exDays + ' / ' + (g.exerciseDaysPerWeek || 7), 'this week', exDays >= (g.exerciseDaysPerWeek || 99)) +
-      tile('Clean-eating days', foodRec.length ? clean + ' / ' + foodRec.length : '–', 'days recorded, weekend treats OK') +
-      tile('Avg fasting', aFast == null ? '–' : aFast.toFixed(1) + 'h', g.fastHours ? 'goal: ' + g.fastHours + 'h+' : '') +
-      '</div></section>' +
-      '<section><div class="sec-head"><h2>The last 4 weeks</h2><span class="muted">tap or hover a square for details</span></div>' +
-      '<div class="hgrid-wrap"><table class="hgrid"><thead><tr><th></th>' + keys.map(function (k) { var d = pd(k); return '<th class="' + (k === tk ? 'today' : '') + (d.getDay() === 1 ? ' mon' : '') + '" title="' + esc(fmtDate(k)) + '"><span>' + (d.getDay() === 1 ? (d.getMonth() + 1) + '/' + d.getDate() : '') + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
-      HABITS.map(function (h) {
-        return '<tr><th scope="row"><span class="hn">' + esc(h.name) + '</span><span class="hg">' + esc(h.goal(g)) + '</span></th>' + keys.map(function (k) {
-          var c = habitCell(h, k), lab = h.name + ' · ' + fmtDate(k) + ': ' + c.text;
-          return '<td><span class="hc ' + c.state + (pd(k).getDay() === 1 ? ' mon' : '') + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '" tabindex="0"></span></td>';
-        }).join('') + '</tr>';
-      }).join('') + '</tbody></table></div>' +
-      (any ? '' : '<p class="muted" style="margin-top:14px">Daily entries start now. Study start already comes in from my YPT timer.</p>') + '</section>' +
-      weeklyTableHTML() +
-      '<section class="two"><div><div class="sec-head"><h2>Mornings</h2><span class="legend"><span><i style="background:#111"></i>Woke up</span><span><i style="background:#e1ad01"></i>Started studying</span></span></div><div class="chart" id="h-morning"></div></div>' +
-      '<div><div class="sec-head"><h2>Sleep</h2><span class="muted">hours a night · mustard = goal met</span></div><div class="chart" id="h-sleep"></div></div></section>' +
-      '<section class="two"><div><div class="sec-head"><h2>Study time</h2><span class="muted">hours a day · mustard = 5h+</span></div><div class="chart" id="h-study"></div></div>' +
-      '<div><div class="sec-head"><h2>Fasting</h2><span class="muted">hours between last and first meal</span></div><div class="chart" id="h-fast"></div></div></section>' + mealsHTML(keys) + '</div>';
+    var started = tk >= HSTART;
+    var html = '<div class="view"><section style="display:grid;gap:14px"><span class="kicker">Habits</span><h1>Small things, every day.</h1>' + habitsTabs('habits') + '</section>' +
+      checkinHTML();
+    if (!started) {
+      html += '<section><div class="empty-state">🌱 A fresh start on ' + esc(zDate(HSTART)) + '. Tick things off above and the charts fill in from there.</div></section></div>';
+    } else {
+      html += '<section><div class="sec-head"><h2>This week</h2><span class="muted">since Monday</span></div><div class="tiles">' +
+        tile('⏰ Avg wake-up', tfmt(avg(wkKeys.map(function (k) { return H('wake').val(k, D.habits.days[k]); }))), g.wake ? 'goal: by ' + tfmt(tmin(g.wake)) : '') +
+        HABITS.filter(function (h) { return h.id !== 'wake'; }).map(function (h) { var n = metDays(h.id); return tile(h.emoji + ' ' + esc(h.name), n + ' / ' + wkKeys.length, 'days this week', wkKeys.length && n === wkKeys.length); }).join('') +
+        '</div></section>' +
+        '<section><div class="sec-head"><h2>' + (last28.length < 28 ? 'Since ' + esc(zDate(HSTART)) : 'The last 4 weeks') + '</h2><span class="muted">tap or hover a square for details</span></div>' +
+        '<div class="hgrid-wrap"><table class="hgrid"><thead><tr><th></th>' + last28.map(function (k) { var dd = pd(k); return '<th class="' + (k === tk ? 'today' : '') + (dd.getDay() === 1 ? ' mon' : '') + '" title="' + esc(fmtDate(k)) + '"><span>' + (dd.getDay() === 1 || k === last28[0] ? (dd.getMonth() + 1) + '/' + dd.getDate() : '') + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+        HGROUPS.map(function (G) {
+          return '<tr class="hgroup"><th colspan="' + (last28.length + 1) + '">' + G[1] + ' ' + G[2] + '</th></tr>' + HABITS.filter(function (h) { return h.group === G[0]; }).map(function (h) {
+            return '<tr><th scope="row"><span class="hn">' + h.emoji + ' ' + esc(h.name) + '</span><span class="hg">' + esc(h.goal(g)) + '</span></th>' + last28.map(function (k) {
+              var c = habitCell(h, k), lab = h.name + ' · ' + fmtDate(k) + ': ' + c.text;
+              return '<td><span class="hc ' + c.state + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '" tabindex="0"></span></td>';
+            }).join('') + '</tr>';
+          }).join('');
+        }).join('') + '</tbody></table></div></section>' +
+        weeklyTableHTML() +
+        '<section class="two"><div><div class="sec-head"><h2>⏰ Mornings</h2><span class="muted">wake-up time</span></div><div class="chart" id="h-morning"></div></div>' +
+        '<div><div class="sec-head"><h2>⏳ Fasting</h2><span class="muted">hours between last and first bite</span></div><div class="chart" id="h-fast"></div></div></section>' +
+        mealsHTML(keys) + '</div>';
+    }
     app.innerHTML = html;
-    if (canEdit()) { var rdh = function () { var y = window.scrollY; viewHabits(); window.scrollTo(0, y); }; bindCheckin(app, rdh); bindToday(rdh); }
+    if (canEdit()) bindCheckin(app, function () { var y = window.scrollY; viewHabits(); window.scrollTo(0, y); });
+    if (!started) return;
     var gw = app.querySelector('.hgrid-wrap'); if (gw) gw.scrollLeft = gw.scrollWidth;
-    timeChart(document.getElementById('h-morning'), keys, [
-      { name: 'Woke up', color: '#111', get: function (k) { return H('wake').val(k, D.habits.days[k]); }, goal: g.wake ? tmin(g.wake) : null },
-      { name: 'Started studying', color: '#e1ad01', get: function (k) { return H('start').val(k); }, goal: g.studyStart ? tmin(g.studyStart) : null }
-    ], { label: 'Wake-up and study start times, last 4 weeks' });
-    barChart(document.getElementById('h-sleep'), keys.map(function (k) { var v = H('sleep').val(k, D.habits.days[k]), d = pd(k); return { label: (d.getMonth() + 1) + '/' + d.getDate(), value: v == null ? 0 : v * 60, tip: fmtDate(k) + ': ' + (v == null ? 'no record' : v.toFixed(1) + 'h') }; }), { goal: (g.sleepHours || 7) * 60, label: 'Sleep hours, last 4 weeks' });
-    barChart(document.getElementById('h-study'), keys.map(function (k) { var d = pd(k); return { label: (d.getMonth() + 1) + '/' + d.getDate(), value: dayMin(k), tip: fmtDate(k) + ': ' + hm(dayMin(k)), onClick: function () { location.hash = 'day-' + k; } }; }), { goal: goal(), label: 'Study hours, last 4 weeks' });
-    barChart(document.getElementById('h-fast'), keys.map(function (k) { var v = H('fast').val(k, D.habits.days[k]), d = pd(k); return { label: (d.getMonth() + 1) + '/' + d.getDate(), value: v == null ? 0 : v * 60, tip: fmtDate(k) + ': ' + (v == null ? 'no record' : v + 'h') }; }), { goal: g.fastHours ? g.fastHours * 60 : 0, label: 'Fasting hours, last 4 weeks' });
+    timeChart(document.getElementById('h-morning'), last28, [
+      { name: 'Woke up', color: '#111', get: function (k) { return H('wake').val(k, D.habits.days[k]); }, goal: g.wake ? tmin(g.wake) : null }
+    ], { label: 'Wake-up times' });
+    barChart(document.getElementById('h-fast'), last28.map(function (k) { var v = mealFast(k), dd = pd(k); return { label: (dd.getMonth() + 1) + '/' + dd.getDate(), value: v == null ? 0 : v * 60, tip: fmtDate(k) + ': ' + (v == null ? 'no record' : v + 'h') }; }), { goal: (g.fastHours || 14) * 60, label: 'Fasting hours' });
   }
+
 
 
   // ---------- words (Vocabulary Bank) ----------
@@ -695,11 +715,11 @@
   function setStatus(w, st) {
     if (w.status === st) return;
     w.status = st; w.streak = st === 'got it' ? Math.max(w.streak || 0, MASTERY) : 0;
+    var ws = lsGet('wordstatus', {}); ws[w.word] = st; lsSet('wordstatus', ws);
     pending.push({ word: w.word, kind: 'set', status: st }); sendResults();
   }
   function statusPicker(w) {
-    if (!(WORDS_API && vocabKey())) return '';
-    return '<span class="wstat" role="group" aria-label="Set status">' + [['new', 'New'], ['shaky', 'Shaky'], ['got it', '★ Got it']].map(function (o) {
+    return '<span class="wstat" role="group" aria-label="How well I know it">' + [['new', '🙈 Don\'t know'], ['shaky', '🤔 Shaky'], ['got it', '😎 Got it']].map(function (o) {
       return '<button type="button" data-wset="' + esc(o[0]) + '" data-wword="' + esc(w.word) + '" aria-pressed="' + (w.status === o[0]) + '">' + o[1] + '</button>';
     }).join('') + '</span>';
   }
@@ -795,18 +815,20 @@
       '<div class="tiles">' +
       '<div class="tile"><span class="label">Words in the bank</span><span class="value">' + all.length + '</span><span class="sub">' + (D.wordsLive ? 'live from my Vocabulary Bank' : 'from my Vocabulary Bank') + '</span></div>' +
       '<div class="tile"><span class="label">Added this week</span><span class="value">' + wk + '</span><span class="sub">last 7 days</span></div>' +
-      '<div class="tile"><span class="label">New · Shaky</span><span class="value">' + (cnt.new || 0) + ' · ' + (cnt.shaky || 0) + '</span><span class="sub">still learning</span></div>' +
-      '<div class="tile hl"><span class="label">★ Got it</span><span class="value">' + got + ' / ' + all.length + '</span><div class="bar goal"><span style="width:' + Math.max(0.5, got / Math.max(1, all.length) * 100).toFixed(1) + '%"></span></div><span class="sub">' + MASTERY + ' quiz answers right in a row</span></div>' +
+      '<div class="tile"><span class="label">🙈 Don\'t know · 🤔 Shaky</span><span class="value">' + (cnt.new || 0) + ' · ' + (cnt.shaky || 0) + '</span><span class="sub">still learning</span></div>' +
+      '<div class="tile hl"><span class="label">😎 Got it</span><span class="value">' + got + ' / ' + all.length + '</span><div class="bar goal"><span style="width:' + Math.max(0.5, got / Math.max(1, all.length) * 100).toFixed(1) + '%"></span></div><span class="sub">' + MASTERY + ' quiz answers right in a row</span></div>' +
       '</div></section>' +
       '<section class="wtools"><div class="seg" role="tablist" aria-label="Mode">' + [['list', 'Word list'], ['book', 'Book'], ['cards', 'Flashcards'], ['quiz', 'Quiz']].map(function (m) { return '<button type="button" role="tab" data-wm="' + m[0] + '" aria-selected="' + (W.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="wdecks"><span class="kicker">Review decks</span>' + [['new', '🙈', 'Don\'t know'], ['shaky', '🤔', 'Shaky'], ['got it', '😎', 'Got it']].map(function (d) { return '<button type="button" class="wdeck' + (W.loop && W.status === d[0] ? ' on' : '') + '" data-wdeck="' + esc(d[0]) + '"><span class="wd-emo" aria-hidden="true">' + d[1] + '</span><span>' + d[2] + '</span><span class="num">' + (cnt[d[0]] || 0) + '</span></button>'; }).join('') + (W.loop ? '<button type="button" class="linkbtn" data-wdeck="">stop review</button>' : '') + '</div>' +
       '<div class="wfilters">' +
       '<label>Meaning<select data-wf="group">' + opt('', 'All categories', W.sub ? 's:' + W.sub : (W.cat ? 'c:' + W.cat : '')) + catKeys.map(function (c) { var cur = W.sub ? 's:' + W.sub : (W.cat ? 'c:' + W.cat : ''); return '<optgroup label="' + esc(c) + '">' + opt('c:' + c, 'All of ' + c.replace(/^\d+\.\s*/, ''), cur) + Object.keys(cats[c]).sort(function (a, b) { return catNum(a.replace('-', '.')) - catNum(b.replace('-', '.')) || a.localeCompare(b, undefined, { numeric: true }); }).map(function (s) { return opt('s:' + s, s, cur); }).join('') + '</optgroup>'; }).join('') + '</select></label>' +
       '<label>How well I know it<select data-wf="mine">' + opt('', 'Every word', W.mine) + opt('unseen', 'Not checked yet', W.mine) + opt('notyet', 'Not yet (flashcards)', W.mine) + opt('missed', 'Missed in a quiz', W.mine) + opt('knew', 'I knew it', W.mine) + opt('week', 'Added this week', W.mine) + '</select></label>' +
-      '<label>Status<select data-wf="status">' + opt('', 'Any', W.status) + opt('new', 'New', W.status) + opt('shaky', 'Shaky', W.status) + opt('got it', '★ Got it', W.status) + '</select></label>' +
+      '<label>Status<select data-wf="status">' + opt('', 'Any', W.status) + opt('new', '🙈 Don\'t know', W.status) + opt('shaky', '🤔 Shaky', W.status) + opt('got it', '😎 Got it', W.status) + '</select></label>' +
       '<label>Search<input type="search" data-wf="q" value="' + esc(W.q) + '" placeholder="word or meaning"></label>' +
       '</div><p class="muted wcount">' + set.length + ' word' + (set.length === 1 ? '' : 's') + ' in this set' + (W.cat || W.sub || W.mine || W.status || W.q ? ' · <button type="button" class="linkbtn" data-wclear>clear filters</button>' : '') + '</p></section>' +
       '<section id="wbody"></section>' + wordCatsHTML() + '</div>';
     app.innerHTML = html;
+    app.querySelectorAll('[data-wdeck]').forEach(function (b) { b.addEventListener('click', function () { var st = b.getAttribute('data-wdeck'); W.loop = !!st; W.status = st; W.cat = W.sub = W.mine = W.q = ''; W.idx = 0; W.round = 1; W.flip = false; W.quiz = null; if (st) W.mode = 'cards'; viewWords(); }); });
     app.querySelectorAll('[data-wm]').forEach(function (b) { b.addEventListener('click', function () { W.mode = b.getAttribute('data-wm'); W.quiz = null; W.flip = false; viewWords(); }); });
     app.querySelector('[data-wf="group"]').addEventListener('change', function (e) { var v = e.target.value; W.cat = v.indexOf('c:') === 0 ? v.slice(2) : ''; W.sub = v.indexOf('s:') === 0 ? v.slice(2) : ''; W.idx = 0; W.quiz = null; viewWords(); });
     ['mine', 'status'].forEach(function (k) { app.querySelector('[data-wf="' + k + '"]').addEventListener('change', function (e) { W[k] = e.target.value; W.idx = 0; W.quiz = null; viewWords(); }); });
@@ -854,10 +876,15 @@
     } else if (W.mode === 'cards') {
       box.innerHTML = '<div class="fcard' + (W.flip ? ' flipped' : '') + '" tabindex="0" role="button" aria-label="Flip card"><div class="face front"><span class="w-lab">' + esc(w.sub || '') + '</span><h2 class="w-word">' + esc(w.word) + '</h2><span class="muted">Say the meaning, then click to flip</span></div>' +
         '<div class="face back"><div class="w-ko">' + esc(w.ko) + '</div><p class="w-en">' + esc(w.en) + '</p>' + (w.tip ? '<p class="w-tipline">' + esc(w.tip) + '</p>' : '') + '</div></div>' +
-        '<div class="wnav judge"><button type="button" class="btn" data-wmark="notyet">✗ Not yet</button><button type="button" class="btn accent" data-wmark="knew">✓ I knew it</button></div>' + nav();
+        (W.loop ? '<p class="muted wround">Round ' + (W.round || 1) + ' · ' + set.length + ' left in this deck</p>' : '') + '<div class="wnav judge three"><button type="button" class="btn" data-wst="new">🙈 Don\'t know</button><button type="button" class="btn" data-wst="shaky">🤔 Shaky</button><button type="button" class="btn accent" data-wst="got it">😎 Got it</button></div>' + nav();
       var c = box.querySelector('.fcard'); function flip() { W.flip = !W.flip; c.classList.toggle('flipped', W.flip); }
       c.addEventListener('click', flip); c.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
-      box.querySelectorAll('[data-wmark]').forEach(function (b) { b.addEventListener('click', function () { var m = marks(); m[w.word] = b.getAttribute('data-wmark'); lsSet('wordmarks', m); record(w, 'card', m[w.word] === 'knew'); if (W.idx < set.length - 1) W.idx++; W.flip = false; drawWordBody(set); }); });
+      box.querySelectorAll('[data-wst]').forEach(function (b) { b.addEventListener('click', function () {
+        var st = b.getAttribute('data-wst'), m = marks(); m[w.word] = st === 'got it' ? 'knew' : 'notyet'; lsSet('wordmarks', m);
+        setStatus(w, st); W.flip = false;
+        if (W.loop) { var left = st === W.status; if (left) W.idx++; if (W.idx >= wordSet().length || (!left && W.idx >= wordSet().length)) { W.idx = 0; W.round = (W.round || 1) + 1; } viewWords(); return; }
+        if (W.idx < set.length - 1) W.idx++; drawWordBody(set);
+      }); });
       bindNav();
     } else if (W.mode === 'quiz') {
       if (!W.quiz) W.quiz = makeQuiz(set);
@@ -1153,8 +1180,8 @@
   function getJSON(p) { return fetch(p, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); }); }
   Promise.all([getJSON('data/study.json'), getJSON('logs/index.json').catch(function () { return []; }), getJSON('posts/index.json').catch(function () { return []; }), getJSON('data/library.json').catch(function () { return { items: [] }; }), getJSON('data/habits.json').catch(function () { return { goals: {}, days: {} }; }), getJSON('data/plans.json').catch(function () { return { people: {}, items: [] }; }), getJSON('data/goals.json').catch(function () { return { goals: [], bucket: [] }; }), getJSON('data/zotero.json').catch(function () { return { items: [] }; }), (WORDS_API ? fetch(WORDS_API, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return { words: j.rows.map(mapApiRow).filter(function (w) { return w.word; }), live: true, habits: j.habits || {}, habitCols: j.habitCols || null }; }).catch(function () { return getJSON('data/words.json'); }) : getJSON('data/words.json')).catch(function () { return { words: [] }; })])
     .then(function (res) {
-      D.study = res[0]; D.logs = res[1]; D.posts = res[2]; D.library = res[3].items || []; D.habits = res[4]; D.plans = res[5]; D.goals = res[6]; D.zot = res[7]; res.splice(7, 1); D.words = res[7].words || []; D.wordsLive = !!res[7].live;
-      D.habitCols = res[7].habitCols || null; var hb = res[7].habits || {}; D.habits.days = D.habits.days || {}; Object.keys(hb).forEach(function (d) { D.habits.days[d] = Object.assign({}, D.habits.days[d] || {}, hb[d]); });
+      D.study = res[0]; D.logs = res[1]; D.posts = res[2]; D.library = res[3].items || []; D.habits = res[4]; D.plans = res[5]; D.goals = res[6]; D.zot = res[7]; res.splice(7, 1); D.words = res[7].words || []; D.wordsLive = !!res[7].live; if (!vocabKey()) { var wsl = lsGet('wordstatus', {}); D.words.forEach(function (w) { if (wsl[w.word]) w.status = wsl[w.word]; }); }
+      D.habitCols = res[7].habitCols || null; var hb = res[7].habits || {}; D.habits.days = D.habits.days || {}; Object.keys(hb).forEach(function (d) { D.habits.days[d] = Object.assign({}, D.habits.days[d] || {}, hb[d]); }); try { var lb = JSON.parse(localStorage.getItem('habitlocal') || '{}'); Object.keys(lb).forEach(function (d) { var cur = D.habits.days[d] = D.habits.days[d] || {}; Object.keys(lb[d]).forEach(function (f) { if (cur[f] == null || cur[f] === '') cur[f] = lb[d][f]; }); }); } catch (e) {}
       SUBJ = Object.assign({}, D.study.subjects || {});
       var byName = {}; Object.keys(SUBJ).forEach(function (k) { byName[SUBJ[k].toLowerCase()] = k; byName[k] = k; });
       D.logs.forEach(function (l) {
